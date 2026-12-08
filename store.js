@@ -131,7 +131,11 @@
     adminRemoveLog(id, reason) {
       const s = load(), x = s.logs.find((y) => y.id === id);
       if (!x || !reason) return ok({ error: "請寫刪除原因" });
-      const before = clone(x); x.deleted = Date.now(); x.del_by = "admin"; audit(s, boss(), "刪除紀錄", "log", before, clone(x), reason); save(s);
+      const t = Date.now(), before = clone(x); x.deleted = t; x.del_by = "admin"; audit(s, boss(), "刪除紀錄", "log", before, clone(x), reason);
+      /* 刪掉的是最後一筆 → 生命也一起刪，不留空的生命 */
+      const l = s.lives.find((y) => y.id === x.life && !y.deleted);
+      if (l && !s.logs.some((y) => y.life === l.id && !y.deleted)) { const lb = clone(l); l.deleted = t; l.del_by = "admin"; audit(s, boss(), "刪除生命", "life", lb, clone(l), reason); }
+      save(s);
       return ok({});
     },
     adminRestoreLog(id, reason) {
@@ -143,7 +147,8 @@
     adminRestoreLife(id, reason) {
       const s = load(), l = s.lives.find((y) => y.id === id);
       if (!l || !reason) return ok({ error: "請寫復原原因" });
-      const before = clone(l); delete l.deleted; audit(s, boss(), "復原生命", "life", before, clone(l), reason); save(s);
+      for (const y of s.logs) if (y.life === l.id && y.del_by === "admin" && y.deleted === l.deleted) { delete y.deleted; delete y.del_by; }
+      const before = clone(l); delete l.deleted; delete l.del_by; audit(s, boss(), "復原生命", "life", before, clone(l), reason); save(s);
       return ok({});
     },
     adminEditUser(id, patch, reason) {
