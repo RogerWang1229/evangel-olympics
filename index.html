@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="town.css?v=12">
+<link rel="stylesheet" href="town.css?v=13">
 </head>
 <body>
 <div class="phone" id="phone">
@@ -21,10 +21,10 @@
  <div class="toast" id="toast" role="status" aria-live="polite"></div>
  <div class="modal" id="modal" role="alertdialog" aria-modal="true"></div>
 </div>
-<script src="core.js?v=12"></script>
-<script src="config.js?v=12"></script>
-<script src="store.js?v=12"></script>
-<script src="store-cloud.js?v=12"></script>
+<script src="core.js?v=13"></script>
+<script src="config.js?v=13"></script>
+<script src="store.js?v=13"></script>
+<script src="store-cloud.js?v=13"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST=null,ME=null,SC=[];
@@ -157,9 +157,9 @@ function stepAct(dir){
  const off=ST.logs.filter(x=>x.life===l.id&&x.deleted&&x.del_by==="admin").map(x=>({...x,off:1}));
  const all=[...logs,...off].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.at||0)-(b.at||0));
  const list=E.actsFor(ME.role,l.src).map(a=>{
-  const done=a.once&&logs.some(x=>x.act===a.k);
+  const done=a.once&&(logs.some(x=>x.act===a.k)||off.some(x=>x.act===a.k));
   let tag;
-  if(done)tag="已回報過";
+  if(done)tag=logs.some(x=>x.act===a.k)?"已回報過":"不列入計分";
   else if(a.k==="event"){const g=pv({act:"event",cat:"other"}).gain,x=pv({act:"event",cat:"xmas"}).gain;tag=x>g?`+${g}・聖誕 +${x}`:"+"+g}
   else tag="+"+pv({act:a.k}).gain;
   return `<button class="act" data-act="${a.k}" ${done||closed?"disabled":""}><span class="e">${a.e}</span>${a.t}<span class="p">${tag}</span></button>`}).join("");
