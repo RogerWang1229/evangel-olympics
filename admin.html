@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -118,16 +118,17 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{white-space:nowrap;flex:none
 <main id="main"></main>
 <div class="shade" id="shade"></div><div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="參加者詳細資料"></div>
 <div class="dialog" id="dialog" role="dialog" aria-modal="true"></div><div class="toast" id="toast"></div><button class="stale" id="stale">🔄 有新資料，點這裡更新</button>
-<script src="core.js?v=8"></script>
-<script src="config.js?v=8"></script>
-<script src="store.js?v=8"></script>
-<script src="store-cloud.js?v=8"></script>
+<script src="core.js?v=9"></script>
+<script src="config.js?v=9"></script>
+<script src="store.js?v=9"></script>
+<script src="store-cloud.js?v=9"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST,SC,TAB="overview",OPEN=null,Q={church:"",role:"",q:"",sort:"score"};
 const fmtTime=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
 const roleTag=r=>`<span class="tag ${r==="SS"?"ss":"st"}">${r}</span>`;
-async function refresh(){ST=await db.state();SC=E.score(ST);}
+/* 本人自己刪掉的生命／紀錄，後台不顯示；只有主辦刪的紀錄留著可以復原 */
+async function refresh(){ST=await db.state();ST.lives=ST.lives.filter(l=>!l.deleted);const ok=new Set(ST.lives.map(l=>l.id));ST.logs=ST.logs.filter(x=>ok.has(x.life)&&(!x.deleted||x.del_by==="admin"));SC=E.score(ST);}
 
 /* ---------- 計算 ---------- */
 function people(){
@@ -282,11 +283,11 @@ function person(id,keep){
  <div class="filters"><span style="font-size:22px" class="n"><b>${E.totalOf(ST,u,SC)}</b> 分</span><span class="count"></span><button class="btn light" data-edituser="${id}">修改本名／教會／身分</button><button class="btn" data-adjust="${id}">＋ 加減分</button></div>
  ${E.totalOf(ST,u,SC)>=E.GOAL?`<div class="demo" style="background:#fff1c2">🎁 已達成 ${E.GOAL} 分</div>`:""}
  ${adj.length?`<h2 style="font-size:16px">主辦調整</h2><div class="tbl"><table><tbody>${adj.map(a=>`<tr class="${a.deleted?"deleted":""}"><td>${fmtTime(a.at)}</td><td>${esc(a.kind||"調整")}・${esc(a.reason)}${a.deleted?' <span class="tag gray">已撤回</span>':""}</td><td class="r">${a.points>0?"+":""}${a.points}</td><td>${a.deleted?"":`<button class="btn light small" data-rmadj="${a.id}">撤回</button>`}</td></tr>`).join("")}</tbody></table></div>`:""}
- <h2 style="font-size:16px">生命與紀錄（${lives.filter(l=>!l.deleted).length} 位）</h2>
+ <h2 style="font-size:16px">生命與紀錄（${lives.length} 位）</h2>
  ${lives.length?"":`<div class="empty">還沒有登記生命</div>`}
- ${lives.map(l=>{const rows=(l.deleted?ST.logs.filter(x=>x.life===l.id).map(x=>({...x,p:0,note:x.deleted?"已刪除":""})):all.filter(x=>x.life===l.id)).sort((a,b)=>a.date.localeCompare(b.date)||a.at-b.at);
-  return `<div class="life card"><h4>${esc(l.name)}・${esc(l.school)} ${u.role==="ST"?`<span class="tag gray">${l.src}</span>`:""}${dupKeys.has(l.id)?'<span class="tag dup">重複認領</span>':""}${l.deleted?'<span class="tag gray">已刪除</span>':""}<span class="act">${l.deleted?`<button class="btn light small" data-restorelife="${l.id}">復原這位生命</button>`:""}</span></h4>
-  ${l.deleted&&rows.length?`<div class="diff">這位生命已刪除，下面的紀錄目前不算分；按「復原這位生命」會一起回來。</div>`:""}${rows.length?`<div class="tbl"><table class="lr"><tbody>${rows.map(x=>`<tr class="${x.deleted||l.deleted?"deleted":""}"><td style="width:92px">${E.dayLabel(x.date)}</td><td>${E.recLabel(u.role,x)}${x.note&&!x.deleted?`<div class="diff">${esc(x.note)}</div>`:""}</td><td class="r" style="width:46px">+${x.p}</td><td style="width:120px;text-align:right">${l.deleted?"":x.deleted?`<button class="btn light small" data-restore="${x.id}">復原</button>`:`<button class="btn light small" data-editlog="${x.id}" aria-label="修改 ${E.dayLabel(x.date)} ${esc(l.name)} 這筆">修改</button> <button class="btn light small" data-rmlog="${x.id}" aria-label="刪除 ${E.dayLabel(x.date)} ${esc(l.name)} 這筆">刪除</button>`}</td></tr>`).join("")}</tbody></table></div>`:`<div class="diff">還沒有回報</div>`}</div>`}).join("")}`;
+ ${lives.map(l=>{const rows=all.filter(x=>x.life===l.id).sort((a,b)=>a.date.localeCompare(b.date)||a.at-b.at);
+  return `<div class="life card"><h4>${esc(l.name)}・${esc(l.school)} ${u.role==="ST"?`<span class="tag gray">${l.src}</span>`:""}${dupKeys.has(l.id)?'<span class="tag dup">重複認領</span>':""}</h4>
+${rows.length?`<div class="tbl"><table class="lr"><tbody>${rows.map(x=>`<tr class="${x.deleted?"deleted":""}"><td style="width:92px">${E.dayLabel(x.date)}</td><td>${E.recLabel(u.role,x)}${x.note&&!x.deleted?`<div class="diff">${esc(x.note)}</div>`:""}</td><td class="r" style="width:46px">+${x.p}</td><td style="width:120px;text-align:right">${x.deleted?`<button class="btn light small" data-restore="${x.id}">復原</button>`:`<button class="btn light small" data-editlog="${x.id}" aria-label="修改 ${E.dayLabel(x.date)} ${esc(l.name)} 這筆">修改</button> <button class="btn light small" data-rmlog="${x.id}" aria-label="刪除 ${E.dayLabel(x.date)} ${esc(l.name)} 這筆">刪除</button>`}</td></tr>`).join("")}</tbody></table></div>`:`<div class="diff">還沒有回報</div>`}</div>`}).join("")}`;
  $("#drawer").classList.add("on");$("#shade").classList.add("on");if(!keep){$("#drawer").scrollTop=0;DRAWF=document.activeElement;setTimeout(()=>$("#drawer [data-close]")?.focus(),50)}
 }
 let DRAWF=null;
@@ -361,7 +362,6 @@ document.addEventListener("click",async e=>{
  else if(d.rmlog){const x=SC.find(y=>y.id===d.rmlog),u=ST.users.find(y=>y.id===x.user),l=ST.lives.find(y=>y.id===x.life);
   dialog("刪除這筆紀錄？",`<p>${esc(u.name)}・${esc(l.name)}<br>${E.recLabel(u.role,x)}・${E.dayLabel(x.date)}・+${x.p}</p><p class="diff">之後可以在同一個地方復原。</p>`,"確定刪除",async r=>{const res=await db.adminRemoveLog(x.id,r);if(!res.error)toast("已刪除，分數已重算");return res},true,"例如：重複認領，教會確認是同一位")}
  else if(d.restore){dialog("復原這筆紀錄？","","復原",async r=>{const res=await db.adminRestoreLog(d.restore,r);if(!res.error)toast("已復原");return res},false,"例如：刪錯了")}
- else if(d.restorelife){dialog("復原這位生命？",`<p class="diff">連同他原本的紀錄一起恢復（個別刪除過的紀錄仍維持刪除）。</p>`,"復原",async r=>{const res=await db.adminRestoreLife(d.restorelife,r);if(!res.error)toast("已復原");return res},false,"例如：本人說不小心拆掉了")}
  else if(d.editlog){const x=ST.logs.find(y=>y.id===d.editlog),u=ST.users.find(y=>y.id===x.user),l=ST.lives.find(y=>y.id===x.life);
   const opts=E.actsFor(u.role,l.src).map(a=>`<option value="${a.k}" ${a.k===x.act?"selected":""}>${a.e} ${a.t}</option>`).join("");
   dialog("修改紀錄",`<p class="diff">${esc(u.name)}・${esc(l.name)}・${esc(l.school)}</p><label class="f"><span>日期</span><input id="dd" type="date" min="${E.START}" max="${E.today()<E.END?E.today():E.END}" value="${x.date}"></label><label class="f"><span>項目</span><select id="da">${opts}</select></label><label class="f" id="dcw"><span>活動類別</span><select id="dcat">${E.CATS.map(([k,e,t])=>`<option value="${k}" ${k===x.cat?"selected":""}>${e} ${t}</option>`).join("")}</select></label>`,"儲存",async r=>{

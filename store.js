@@ -118,13 +118,13 @@
     adminRemoveLog(id, reason) {
       const s = load(), x = s.logs.find((y) => y.id === id);
       if (!x || !reason) return ok({ error: "請寫刪除原因" });
-      const before = clone(x); x.deleted = Date.now(); audit(s, boss(), "刪除紀錄", "log", before, clone(x), reason); save(s);
+      const before = clone(x); x.deleted = Date.now(); x.del_by = "admin"; audit(s, boss(), "刪除紀錄", "log", before, clone(x), reason); save(s);
       return ok({});
     },
     adminRestoreLog(id, reason) {
       const s = load(), x = s.logs.find((y) => y.id === id);
       if (!x || !reason) return ok({ error: "請寫復原原因" });
-      const before = clone(x); delete x.deleted; audit(s, boss(), "復原紀錄", "log", before, clone(x), reason); save(s);
+      const before = clone(x); delete x.deleted; delete x.del_by; audit(s, boss(), "復原紀錄", "log", before, clone(x), reason); save(s);
       return ok({});
     },
     adminRestoreLife(id, reason) {
