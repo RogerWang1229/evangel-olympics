@@ -119,10 +119,10 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{white-space:nowrap;flex:none
 <main id="main"></main>
 <div class="shade" id="shade"></div><div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="參加者詳細資料"></div>
 <div class="dialog" id="dialog" role="dialog" aria-modal="true"></div><div class="toast" id="toast"></div><button class="stale" id="stale">🔄 有新資料，點這裡更新</button>
-<script src="core.js?v=19"></script>
-<script src="config.js?v=19"></script>
-<script src="store.js?v=19"></script>
-<script src="store-cloud.js?v=19"></script>
+<script src="core.js?v=20"></script>
+<script src="config.js?v=20"></script>
+<script src="store.js?v=20"></script>
+<script src="store-cloud.js?v=20"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST,SC,TAB="overview",OPEN=null,Q={church:"",role:"",q:"",sort:"score"};
@@ -190,7 +190,7 @@ function overview(){
  const acts=[...E.ACTS.SS.map(a=>({...a,r:"SS"})),...E.ACTS.ST.map(a=>({...a,r:"ST"}))].map(a=>({t:`${a.r}・${a.e} ${a.t}`,v:actCount[a.r+"|"+a.k]||0}));
  const maxA=Math.max(1,...acts.map(a=>a.v));
  return `<div class="grid kpis">
-  <div class="card kpi xmas"><span>來過聖誕活動的生命</span><b>${tg.xmas}</b><small>同一位去幾次都算一位・聖誕活動回報共 ${xlogs} 筆</small></div>
+  <div class="card kpi xmas"><span>來過聖誕活動的生命</span><b>${tg.xmas}</b><small>共 ${xlogs} 人次・同一位去幾次都算一位</small></div>
   <div class="card kpi"><span>參加者</span><b>${P.length}</b><small>SS ${ss}・ST ${st}</small></div>
   <div class="card kpi"><span>邀請到的生命</span><b>${tg.lives}</b><small>同名同校只算一位</small></div>
   <div class="card kpi"><span>回報筆數</span><b>${SC.length}</b><small>不含已刪除</small></div>
