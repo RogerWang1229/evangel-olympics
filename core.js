@@ -62,6 +62,12 @@
 
   const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
   const liveLives = (st) => st.lives.filter((l) => !l.deleted);
+  /* 拿掉已刪除的帳號（連同他的生命與紀錄），參加者端與後台算分都用這份 */
+  function visible(st) {
+    const users = st.users.filter((u) => !u.deleted), ok = new Set(users.map((u) => u.id));
+    const lives = st.lives.filter((l) => ok.has(l.owner)), lid = new Set(lives.map((l) => l.id));
+    return { ...st, users, lives, logs: st.logs.filter((x) => ok.has(x.user) && lid.has(x.life)) };
+  }
 
   /* 同一身分有兩人以上登記同一位生命 → 需要主辦確認 */
   function dupMap(st) {
@@ -135,8 +141,9 @@
   const draftLife = (u, d) => ({ id: "__new", owner: u.id, name: String(d.name || "").trim(), school: String(d.school || "").trim(), src: u.role === "SS" ? "SS帶來" : d.src, at: Infinity });
 
   /* 送出回報前檢查。回傳錯誤文字，空字串代表可以送出 */
-  function checkLog(st, u, d) {
-    if (closed()) return "回報已在 1/15 截止";
+  /* o.admin：主辦修改紀錄時用同一套規則，只是 1/15 之後也能改 */
+  function checkLog(st, u, d, o = {}) {
+    if (!o.admin && closed()) return "回報已在 1/15 截止";
     const life = st.lives.find((l) => l.id === d.life && !l.deleted && l.owner === u.id);
     if (!life) return "找不到這位生命";
     const a = actOf(u.role, d.act);
@@ -150,6 +157,7 @@
     const mine = st.logs.filter((x) => !x.deleted && x.life === life.id);
     if (a.once && mine.some((x) => x.act === d.act)) return "這一項已經回報過了";
     if (mine.some((x) => x.act === d.act && x.date === d.date && (x.cat || "") === (d.cat || ""))) return "同一天的同一件事已經回報過了";
+    if (!o.admin && st.logs.some((x) => x.deleted && x.del_by === "admin" && x.life === life.id && x.act === d.act && x.date === d.date && (x.cat || "") === (d.act === "event" ? d.cat || "" : ""))) return "這筆經主辦確認後不列入計分，有問題可以問教會的 ST";
     if (d.act === "event" && d.cat === "worship" && mine.some((x) => x.act === "firstWorship" && x.date === d.date)) return "這天已經回報「第一次參加禮拜」，同一場禮拜不用再報一次";
     if (d.act === "firstWorship" && mine.some((x) => x.act === "event" && x.cat === "worship" && x.date === d.date)) return "這天已經把主日禮拜報成活動了，要改成「第一次參加禮拜」請先刪掉那筆";
     return "";
@@ -181,7 +189,7 @@
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const api = { START, END, ENTRY_END, GOAL, CHURCHES, CHURCH_LIST, regionOf, CATS, catOf, ACTS, actOf, actsFor, norm, lifeKey, personKey, okEmail, setClock, iso, today, addDays, dayLabel, lastDay, closed, byId, liveLives, dupMap, score, adjustsOf, totalOf, checkLife, draftLife, checkLog, preview, together, recLabel, esc };
+  const api = { START, END, ENTRY_END, GOAL, CHURCHES, CHURCH_LIST, regionOf, CATS, catOf, ACTS, actOf, actsFor, norm, lifeKey, personKey, okEmail, setClock, iso, today, addDays, dayLabel, lastDay, closed, byId, liveLives, visible, dupMap, score, adjustsOf, totalOf, checkLife, draftLife, checkLog, preview, together, recLabel, esc };
   g.E = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

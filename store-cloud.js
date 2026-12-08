@@ -85,12 +85,13 @@
     async adminEditLog(id, patch, reason) { return done(await rpc("ev_admin_edit_log", { pw, boss: bossName, p_id: id, p_date: patch.date, p_act: patch.act, p_cat: patch.cat || "", reason })); },
     async adminRemoveLog(id, reason) { return done(await rpc("ev_admin_set_deleted", { pw, boss: bossName, p_table: "log", p_id: id, p_delete: true, reason })); },
     async adminRestoreLog(id, reason) { return done(await rpc("ev_admin_set_deleted", { pw, boss: bossName, p_table: "log", p_id: id, p_delete: false, reason })); },
-    async adminRestoreLife(id, reason) { return done(await rpc("ev_admin_set_deleted", { pw, boss: bossName, p_table: "life", p_id: id, p_delete: false, reason })); },
+    async adminRemoveUser(id) { return done(await rpc("ev_admin_set_deleted", { pw, boss: "", p_table: "user", p_id: id, p_delete: true, reason: "" })); },
+    async adminRestoreUser(id) { return done(await rpc("ev_admin_set_deleted", { pw, boss: "", p_table: "user", p_id: id, p_delete: false, reason: "" })); },
     async adminRemoveAdjust(id, reason) { return done(await rpc("ev_admin_set_deleted", { pw, boss: bossName, p_table: "adjust", p_id: id, p_delete: true, reason })); },
     async adminEditUser(id, patch, reason) {
       const s = await state(), u = s.users.find((y) => y.id === id);
       if (!u) return { error: "找不到這位參加者" };
-      const k = E.personKey({ ...u, ...patch }), twin = s.users.find((y) => y.id !== id && E.personKey(y) === k);
+      const k = E.personKey({ ...u, ...patch }), twin = s.users.find((y) => y.id !== id && !y.deleted && E.personKey(y) === k);
       if (twin) return { error: `已經有一位 ${twin.name}（${twin.church}・${twin.role}，${twin.email}）。同教會同身分不能同名，請在名字後面加註區別，例如「王小華（大）」` };
       return done(await rpc("ev_admin_edit_user", { pw, boss: bossName, p_id: id, p_name: patch.name, p_church: patch.church, p_role: patch.role, p_email: patch.email, reason }));
     },

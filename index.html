@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="town.css?v=11">
+<link rel="stylesheet" href="town.css?v=12">
 </head>
 <body>
 <div class="phone" id="phone">
@@ -21,14 +21,14 @@
  <div class="toast" id="toast" role="status" aria-live="polite"></div>
  <div class="modal" id="modal" role="alertdialog" aria-modal="true"></div>
 </div>
-<script src="core.js?v=11"></script>
-<script src="config.js?v=11"></script>
-<script src="store.js?v=11"></script>
-<script src="store-cloud.js?v=11"></script>
+<script src="core.js?v=12"></script>
+<script src="config.js?v=12"></script>
+<script src="store.js?v=12"></script>
+<script src="store-cloud.js?v=12"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST=null,ME=null,SC=[];
-async function refresh(){ST=await db.state();SC=E.score(ST);if(ME)ME=ST.users.find(u=>u.id===ME.id)||ME}
+async function refresh(){ST=E.visible(await db.state());SC=E.score(ST);if(ME)ME=ST.users.find(u=>u.id===ME.id)||ME}
 const mine=()=>E.liveLives(ST).filter(l=>l.owner===ME.id).sort((a,b)=>a.at-b.at);
 const logsOf=id=>SC.filter(x=>x.life===id);
 const lifeOf=id=>id==="__new"&&F.draft?F.draft:ST.lives.find(l=>l.id===id);
@@ -153,6 +153,9 @@ const pv=(o)=>E.preview(S(),ME,{life:F.life,date:refDay(),...o});
 
 function stepAct(dir){
  const l=lifeOf(F.life),logs=logsOf(l.id),closed=E.closed(),isNew=F.life==="__new";
+ /* 主辦刪掉的紀錄：本人仍看得到，灰掉、不計分 */
+ const off=ST.logs.filter(x=>x.life===l.id&&x.deleted&&x.del_by==="admin").map(x=>({...x,off:1}));
+ const all=[...logs,...off].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.at||0)-(b.at||0));
  const list=E.actsFor(ME.role,l.src).map(a=>{
   const done=a.once&&logs.some(x=>x.act===a.k);
   let tag;
@@ -162,8 +165,8 @@ function stepAct(dir){
   return `<button class="act" data-act="${a.k}" ${done||closed?"disabled":""}><span class="e">${a.e}</span>${a.t}<span class="p">${tag}</span></button>`}).join("");
  open(`${isNew?`<button class="back" data-back="new">← 上一步</button>`:""}<h4>${esc(l.name)}${ME.role==="ST"&&l.src==="SS帶來"?'<span class="tag" style="background:#3b5bab22;color:#3b5bab">SS 帶來</span>':""}</h4><div class="sub">${esc(l.school)}・${closed?"回報已截止":isNew?"和他一起做了什麼？選一件，小屋就會蓋好":"這次做了什麼？"}</div>
  ${list}
- ${logs.length?`<div class="recs"><div class="sub" style="margin:18px 0 6px">已回報的紀錄${closed?"":"・填錯可以刪掉"}</div>
- ${[...logs].reverse().map(x=>`<div class="rec" id="rec-${x.id}"><span>${E.dayLabel(x.date)}　${recName(x)}${x.p===0&&x.note?`<br><small class="note">${esc(x.note)}</small>`:""}</span><b class="n">+${x.p}</b>${closed?"":`<button class="del" data-del="${x.id}" aria-label="刪除 ${E.dayLabel(x.date)} ${esc(recName(x).replace(/<[^>]*>/g,""))}">刪除</button>`}</div>`).join("")}</div>`:""}
+ ${all.length?`<div class="recs"><div class="sub" style="margin:18px 0 6px">已回報的紀錄${closed?"":"・填錯可以刪掉"}</div>
+ ${[...all].reverse().map(x=>x.off?`<div class="rec off"><span><b>${E.dayLabel(x.date)}　${recName(x)}</b><br><small class="note">這筆經主辦確認後不列入計分，有問題可以問教會的 ST</small></span><span class="n">+0</span></div>`:`<div class="rec" id="rec-${x.id}"><span>${E.dayLabel(x.date)}　${recName(x)}${x.p===0&&x.note?`<br><small class="note">${esc(x.note)}</small>`:""}</span><b class="n">+${x.p}</b>${closed?"":`<button class="del" data-del="${x.id}" aria-label="刪除 ${E.dayLabel(x.date)} ${esc(recName(x).replace(/<[^>]*>/g,""))}">刪除</button>`}</div>`).join("")}</div>`:""}
  ${closed||isNew?"":`<button class="rmHouse" data-rm>拆掉這棟小屋（刪除這位生命）</button>`}`,dir);
 }
 function stepCat(dir){
@@ -261,7 +264,7 @@ function chime(notes=[1568,1976,2349]){
 }
 /* 所有刪除都經過這個確認視窗 */
 let onOk=null;
-function ask(title,body,ok,fn){$("#modal").innerHTML=`<div class="box"><h5>${title}</h5><p>${body}</p><div class="btns"><button data-no>取消</button><button class="danger" data-ok>${ok}</button></div></div>`;onOk=fn;$("#modal").classList.add("on");setTimeout(()=>$("#modal [data-no]")?.focus(),50)}
+function ask(title,body,ok,fn,o={}){$("#modal").innerHTML=`<div class="box"><h5>${title}</h5><p>${body}</p><div class="btns"><button data-no>${o.no||"取消"}</button><button class="${o.safe?"safe":"danger"}" data-ok>${ok}</button></div></div>`;onOk=fn;$("#modal").classList.add("on");setTimeout(()=>$("#modal [data-no]")?.focus(),50)}
 const shut=()=>{$("#modal").classList.remove("on");onOk=null};
 
 /* 達成 50 分：每人只播一次 */
@@ -308,9 +311,16 @@ document.addEventListener("click",async e=>{
   if(mode==="new"){
    const n=$("#nm").value.trim(),c=$("#ch").value;
    if(!n)return say("請填你的本名");if(!c)return say("請選你的教會");if(!role)return say("請選你是 SS 學生還是 ST 教師");
-   busy=true;r=await db.register({email:em,name:n,church:c,role});busy=false;
-   if(r.error==="exists"){mode="login";intro();$("#em").value=em;$("#em").dispatchEvent(new Event("input",{bubbles:true}));$("#ih").textContent="這個 Email 已經註冊過，直接登入就好";return}
-  } else {busy=true;r=await db.login(em);busy=false}
+   /* 送出前再看一次：註冊後自己不能改 */
+   ask("確認你的資料",`<span class="confirmList"><span>Email</span><b>${esc(em)}</b><span>本名</span><b>${esc(n)}</b><span>教會</span><b>${esc(c)}</b><span>身分</span><b>${role==="SS"?"SS 學生":"ST 教師"}</b></span><span style="font-size:13px">註冊後不能自己修改，請確認都正確。</span>`,"沒問題，註冊",async()=>{
+    busy=true;const r=await db.register({email:em,name:n,church:c,role});busy=false;
+    if(r.error==="exists"){mode="login";intro();$("#em").value=em;$("#em").dispatchEvent(new Event("input",{bubbles:true}));$("#ih").textContent="這個 Email 已經註冊過，直接登入就好";return}
+    if(r.error)return say(r.error);
+    ME=r.user;await refresh();enterTown();
+   },{no:"回去修改",safe:true});
+   return;
+  }
+  busy=true;r=await db.login(em);busy=false;
   if(r.error)return say(r.error);
   ME=r.user;await refresh();enterTown();
  }

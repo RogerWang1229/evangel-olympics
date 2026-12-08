@@ -35,7 +35,6 @@
     /* 重複認領確認過了：key = 身分|生命 */
     adminResolveDup(key, note, reason) {
       const s = load();
-      if (!reason) return ok({ error: "請寫原因" });
       s.resolved = s.resolved || {};
       const before = s.resolved[key] ? clone(s.resolved[key]) : null;
       s.resolved[key] = { at: Date.now(), note, reason };
@@ -75,7 +74,7 @@
       db.setMe(u.id);
       return ok({ user: clone(u) });
     },
-    me() { const id = localStorage.getItem(SESSION); return ok(clone(load().users.find((u) => u.id === id)) || null); },
+    me() { const id = localStorage.getItem(SESSION); return ok(clone(load().users.find((u) => u.id === id && !u.deleted)) || null); },
     setMe(id) { localStorage.setItem(SESSION, id); },
     logout() { localStorage.removeItem(SESSION); return ok(); },
 
@@ -124,38 +123,46 @@
     /* ---------- 主辦後台：每個動作都要寫原因 ---------- */
     adminEditLog(id, patch, reason) {
       const s = load(), x = s.logs.find((y) => y.id === id);
-      if (!x || !reason) return ok({ error: "請寫修改原因" });
+      if (!x) return ok({ error: "找不到這筆紀錄" });
       const before = clone(x); Object.assign(x, patch); audit(s, boss(), "修改紀錄", "log", before, clone(x), reason); save(s);
       return ok({});
     },
     adminRemoveLog(id, reason) {
       const s = load(), x = s.logs.find((y) => y.id === id);
-      if (!x || !reason) return ok({ error: "請寫刪除原因" });
-      const t = Date.now(), before = clone(x); x.deleted = t; x.del_by = "admin"; audit(s, boss(), "刪除紀錄", "log", before, clone(x), reason);
-      /* 刪掉的是最後一筆 → 生命也一起刪，不留空的生命 */
-      const l = s.lives.find((y) => y.id === x.life && !y.deleted);
-      if (l && !s.logs.some((y) => y.life === l.id && !y.deleted)) { const lb = clone(l); l.deleted = t; l.del_by = "admin"; audit(s, boss(), "刪除生命", "life", lb, clone(l), reason); }
+      if (!x) return ok({ error: "找不到這筆紀錄" });
+      /* 只刪這一筆；生命留著，本人會看到這筆灰掉、不計分 */
+      const before = clone(x); x.deleted = Date.now(); x.del_by = "admin"; audit(s, boss(), "刪除紀錄", "log", before, clone(x), reason);
       save(s);
       return ok({});
     },
     adminRestoreLog(id, reason) {
       const s = load(), x = s.logs.find((y) => y.id === id);
-      if (!x || !reason) return ok({ error: "請寫復原原因" });
+      if (!x) return ok({ error: "找不到這筆紀錄" });
       const before = clone(x); delete x.deleted; delete x.del_by; audit(s, boss(), "復原紀錄", "log", before, clone(x), reason); save(s);
       return ok({});
     },
-    adminRestoreLife(id, reason) {
-      const s = load(), l = s.lives.find((y) => y.id === id);
-      if (!l || !reason) return ok({ error: "請寫復原原因" });
-      for (const y of s.logs) if (y.life === l.id && y.del_by === "admin" && y.deleted === l.deleted) { delete y.deleted; delete y.del_by; }
-      const before = clone(l); delete l.deleted; delete l.del_by; audit(s, boss(), "復原生命", "life", before, clone(l), reason); save(s);
+    /* 刪除帳號：資料填錯時讓本人重新註冊。Email 空出來 */
+    adminRemoveUser(id) {
+      const s = load(), u = s.users.find((y) => y.id === id && !y.deleted);
+      if (!u) return ok({ error: "找不到這位參加者" });
+      const before = clone(u); u.deleted = Date.now(); u.del_email = u.email; u.email = "deleted:" + u.id;
+      audit(s, boss(), "刪除帳號", "user", before, clone(u)); save(s);
+      return ok({});
+    },
+    adminRestoreUser(id) {
+      const s = load(), u = s.users.find((y) => y.id === id && y.deleted);
+      if (!u) return ok({ error: "找不到這位參加者" });
+      if (s.users.some((y) => y.email === u.del_email)) return ok({ error: `${u.del_email} 已經重新註冊了，不能復原` });
+      const before = clone(u); u.email = u.del_email; delete u.del_email; delete u.deleted;
+      audit(s, boss(), "復原帳號", "user", before, clone(u)); save(s);
       return ok({});
     },
     adminEditUser(id, patch, reason) {
       const s = load(), u = s.users.find((y) => y.id === id);
-      if (!u || !reason) return ok({ error: "請寫修改原因" });
+      if (!u) return ok({ error: "找不到這位參加者" });
+      if (patch.role && patch.role !== u.role && s.lives.some((l) => l.owner === id && !l.deleted)) return ok({ error: "已經有回報的人不能改身分" });
       if (patch.email && s.users.some((y) => y.id !== id && y.email === patch.email)) return ok({ error: "這個 Email 已經有人用了" });
-      { const k = E.personKey({ ...u, ...patch }); const twin = s.users.find((y) => y.id !== id && E.personKey(y) === k); if (twin) return ok({ error: `已經有一位 ${twin.name}（${twin.church}・${twin.role}，${twin.email}）。同教會同身分不能同名，請在名字後面加註區別，例如「王小華（大）」` }); }
+      { const k = E.personKey({ ...u, ...patch }); const twin = s.users.find((y) => y.id !== id && !y.deleted && E.personKey(y) === k); if (twin) return ok({ error: `已經有一位 ${twin.name}（${twin.church}・${twin.role}，${twin.email}）。同教會同身分不能同名，請在名字後面加註區別，例如「王小華（大）」` }); }
       const before = clone(u), oldKey = E.personKey(u); Object.assign(u, patch);
       { const nk = E.personKey(u); if (nk !== oldKey) for (const a of s.adjusts || []) if (a.key === oldKey) Object.assign(a, { key: nk, church: u.church, role: u.role, name: u.name }); }
       audit(s, boss(), "修改參加者", "user", before, clone(u), reason); save(s);
@@ -175,7 +182,7 @@
     },
     adminRemoveAdjust(id, reason) {
       const s = load(), a = s.adjusts.find((y) => y.id === id);
-      if (!a || !reason) return ok({ error: "請寫原因" });
+      if (!a) return ok({ error: "找不到這筆調整" });
       const before = clone(a); a.deleted = Date.now(); audit(s, boss(), "撤回調整", "adjust", before, clone(a), reason); save(s);
       return ok({});
     },
