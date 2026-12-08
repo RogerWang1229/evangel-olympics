@@ -102,6 +102,7 @@ tr.deleted td:last-child{text-decoration:none}
 .stale{position:fixed;left:24px;top:12px;transform:translate(0,-200%);background:var(--blue);color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;box-shadow:0 6px 18px rgba(30,50,110,.25);transition:transform .3s;z-index:60}
 .stale.on{transform:none}
 tr.ghost td{color:#8a93a8}
+.lt{min-width:680px}.lt td:nth-child(2),.lt td:nth-child(3){white-space:nowrap}.lt td:nth-child(1){min-width:96px}
 .empty{padding:26px;text-align:center;color:var(--mute);background:#fff;border-radius:16px;border:1px dashed var(--line)}
 .diff{font-size:12px;color:var(--mute)}
 nav{overflow-x:auto;scrollbar-width:none}nav button{white-space:nowrap;flex:none}
@@ -156,7 +157,7 @@ function byChurch(P){
 /* ---------- 版面 ---------- */
 function nav(){
  const d=dupLives().length;
- const T=[["overview","總覽"],["people","參加者"],["follow","待確認"+(d?`<span class="badge">${d}</span>`:"")],["opening","期初分數"],["audit","異動紀錄"]];
+ const T=[["overview","總覽"],["people","參加者"],["lives","生命"],["follow","待確認"+(d?`<span class="badge">${d}</span>`:"")],["opening","期初分數"],["audit","異動紀錄"]];
  $("#nav").innerHTML=T.map(([k,t])=>`<button data-tab="${k}" class="${TAB===k?"on":""}">${t}</button>`).join("");
 }
 async function render(){
@@ -164,7 +165,7 @@ async function render(){
  $(".tools").style.display="";STALE=false;$("#stale")?.classList.remove("on");await refresh();if(IMPORT.rows)IMPORT.rows=parseImport(IMPORT.raw||"");nav();
  const demo=await db.hasDemo();
  const top=(demo?`<div class="demo">🧪 目前有示範資料（虛構人物），正式開始前請清除。<button id="clearDemo">清除示範資料</button></div>`:"")+(db.mode==="local"?`<div class="demo" style="background:#e8eefc;color:#23397a">💾 測試版：資料只存在這台電腦的瀏覽器。正式上線會改成雲端資料庫，後台用主辦自己設的密碼登入。</div>`:`<div class="demo" style="background:#e6f4ea;color:#1d5a32">☁️ 雲端資料庫・每 20 秒自動檢查新資料<button id="alogout" style="background:#1d5a32">登出後台</button></div>`);
- $("#main").innerHTML=top+({overview,people:peopleTab,follow,opening,audit:auditTab})[TAB]();
+ $("#main").innerHTML=top+({overview,people:peopleTab,lives:livesTab,follow,opening,audit:auditTab})[TAB]();
  if(TAB==="overview")drawDaily();
  if(OPEN)person(OPEN,true);
 }
@@ -211,6 +212,38 @@ function drawDaily(){
  svg.addEventListener("mousemove",e=>{const h=e.target.closest(".hit");if(!h){tip.style.opacity=0;return}const v=data[+h.dataset.i],r=$("#daily").getBoundingClientRect();
   tip.innerHTML=`<b>${E.dayLabel(v.d)}</b><br>聖誕節活動 ${v.x} 筆<br>其他回報 ${v.o} 筆`;tip.style.left=Math.min(e.clientX-r.left+12,r.width-150)+"px";tip.style.top=(e.clientY-r.top-10)+"px";tip.style.opacity=1});
  svg.addEventListener("mouseleave",()=>tip.style.opacity=0);
+}
+
+/* 生命：同名同校合成一列，SS 和 ST 兩邊的人與進度一起看 */
+let LQ={q:"",church:"",src:"",xmas:false,sort:"recent"};
+function lifeRows(){
+ const U=E.byId(ST.users),m={};
+ for(const l of E.liveLives(ST)){const u=U[l.owner];if(!u)continue;(m[E.lifeKey(l)]||={name:l.name,school:l.school,lives:[],owners:[]}).lives.push(l);m[E.lifeKey(l)].owners.push(u)}
+ return Object.values(m).map(g=>{
+  const ids=new Set(g.lives.map(l=>l.id)),R=SC.filter(x=>ids.has(x.life)),has=k=>R.some(x=>x.act===k);
+  const lessons=new Set(R.filter(x=>x.act==="lesson").map(x=>x.date)).size,events=R.filter(x=>x.act==="event"),xmas=events.some(x=>x.cat==="xmas");
+  return {...g,churches:[...new Set(g.owners.map(u=>u.church))],srcs:[...new Set(g.lives.map(l=>l.src))],link:has("link"),meet:has("meet"),intro:has("intro"),pastor:has("pastor"),worship:has("firstWorship"),lessons,events:events.length,xmas,last:R.reduce((d,x)=>x.date>d?x.date:d,""),logs:R.length}});
+}
+function lifeFiltered(){
+ let V=lifeRows();
+ if(LQ.church)V=V.filter(v=>v.churches.includes(LQ.church));if(LQ.src)V=V.filter(v=>v.srcs.includes(LQ.src));if(LQ.xmas)V=V.filter(v=>v.xmas);
+ if(LQ.q){const q=E.norm(LQ.q);V=V.filter(v=>E.norm(v.name+v.school+v.owners.map(u=>u.name).join("")).includes(q))}
+ return V.sort(LQ.sort==="recent"?(a,b)=>b.last.localeCompare(a.last)||b.logs-a.logs:LQ.sort==="church"?(a,b)=>E.CHURCH_LIST.indexOf(a.churches[0])-E.CHURCH_LIST.indexOf(b.churches[0])||a.name.localeCompare(b.name,"zh-Hant"):(a,b)=>a.name.localeCompare(b.name,"zh-Hant"));
+}
+const lifeSteps=v=>[v.link&&"🤝 連結",v.meet&&"👋 見面",v.intro&&"📜 前言",v.lessons&&`📘 聽課 ${v.lessons} 次`,v.xmas&&"🎄 聖誕活動",v.events&&`🔔 活動 ${v.events} 次`,v.pastor&&"🙌 教役者",v.worship&&"⛪ 第一次禮拜"].filter(Boolean);
+function livesTab(){
+ const V=lifeFiltered(),all=lifeRows().length;
+ return `<div class="filters"><input id="lq" placeholder="搜尋生命、學校或登記的人" value="${esc(LQ.q)}"><select id="lc"><option value="">全部教會</option>${E.CHURCH_LIST.map(c=>`<option ${LQ.church===c?"selected":""}>${c}</option>`).join("")}</select>
+ <select id="ls"><option value="">全部來源</option>${["外部","SS帶來"].map(s=>`<option ${LQ.src===s?"selected":""}>${s}</option>`).join("")}</select>
+ <select id="lso"><option value="recent" ${LQ.sort==="recent"?"selected":""}>最近有回報的在前</option><option value="church" ${LQ.sort==="church"?"selected":""}>依教會</option><option value="name" ${LQ.sort==="name"?"selected":""}>依名字</option></select>
+ <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="lx" ${LQ.xmas?"checked":""}> 只看來過聖誕活動</label><span class="count">${V.length}${V.length!==all?` / ${all}`:""} 位</span><button class="btn light" id="csvLives">⬇ 匯出 CSV${V.length!==all?"（目前篩選）":""}</button></div>
+ <div class="sub">同名同校算同一位，SS 和 ST 都登記的會合成一列。點登記的人可以看他的紀錄、修改或刪除。</div>
+ ${V.length?`<div class="tbl"><table class="lt"><thead><tr><th>生命</th><th>教會</th><th>登記的人</th><th>進度</th><th>最近回報</th></tr></thead><tbody>
+ ${V.map(v=>`<tr><td><b>${esc(v.name)}</b><div class="diff">${esc(v.school)}</div>${v.srcs.map(s=>`<span class="tag gray" style="margin-left:0">${s}</span>`).join(" ")}</td><td>${v.churches.map(esc).join("<br>")}</td>
+ <td>${v.owners.map(u=>`<a href="#" data-person="${u.id}">${esc(u.name)}</a> ${roleTag(u.role)}`).join("<br>")}</td>
+ <td>${lifeSteps(v).map(s=>`<span class="tag ${s.startsWith("🎄")?"dup":"gray"}" style="margin:0 4px 4px 0">${s}</span>`).join("")||'<span class="diff">還沒有回報</span>'}</td>
+ <td style="white-space:nowrap">${v.last?E.dayLabel(v.last):"—"}</td></tr>`).join("")}
+ </tbody></table></div>`:`<div class="empty">${all?"沒有符合的生命":"還沒有人登記生命"}</div>`}`;
 }
 
 /* 參加者 */
@@ -384,6 +417,8 @@ document.addEventListener("click",async e=>{
   dialog(`匯入 ${rows.length} 筆期初分數？`,`<p>共 ${rows.reduce((n,r)=>n+Number(r.points),0)} 分。${bad?`<br><b style="color:var(--berry)">有 ${bad} 行有問題，會略過不匯入。</b>`:""}<br>匯入後可以個別撤回。</p>`,"匯入",async reason=>{for(const r of rows)await db.adminAdjust(r,r.points,r.reason+"（"+reason+"）","期初");IMPORT=bad?{raw:IMPORT.raw.split(/\r?\n/).filter(s=>s.trim()).filter((s,i)=>IMPORT.rows[i]?.err).join("\n")}:{};toast(`已匯入 ${rows.length} 筆`+(bad?`，留下 ${bad} 行有問題的`:""))},false,"例如：第一批，11/15–11/30 的舊表單")}
  else if(b.id==="csvPeople"){const P=people().sort((a,b)=>E.CHURCH_LIST.indexOf(a.church)-E.CHURCH_LIST.indexOf(b.church)||b.score-a.score);
   download(`參加者分數_${E.today()}.csv`,[["區","教會","身分","本名","Email","生命數","回報數","主辦調整","總分","達成50分"],...P.map(p=>[E.regionOf(p.church),p.church,p.role,p.name,p.email,p.lives,p.logs,p.adj,p.score,p.score>=E.GOAL?"是":""]),...(Q0=>{const q=Q;Q={church:"",role:"",q:"",sort:"score"};const g=ghosts();Q=q;return g})().map(a=>[E.regionOf(a.church),a.church,a.role,a.name,"（尚未註冊）","","",a.points,a.points,a.points>=E.GOAL?"是":""])])}
+ else if(b.id==="csvLives"){
+  download(`生命_${E.today()}.csv`,[["生命","學校","來源","教會","登記的人","連結","見面","前言","聽課次數","聖誕活動","活動次數","連結教役者","第一次禮拜","最近回報"],...lifeFiltered().map(v=>[v.name,v.school,v.srcs.join("、"),v.churches.join("、"),v.owners.map(u=>`${u.name}(${u.role})`).join("、"),v.link?"是":"",v.meet?"是":"",v.intro?"是":"",v.lessons||"",v.xmas?"是":"",v.events||"",v.pastor?"是":"",v.worship?"是":"",v.last])])}
  else if(b.id==="csvAudit"){const strip=h=>{const t=document.createElement("div");t.innerHTML=h;return t.innerText.replace(/\s*\n\s*/g," ")};
   download(`異動紀錄_${E.today()}.csv`,[["時間","誰","動作","內容","原因"],...auditRows().map(a=>[new Date(a.at).toLocaleString("zh-TW"),a.actor,a.action,strip(AUDIT_DESC(a)),a.reason||""])])}
  else if(b.id==="csvLogs"){const U=E.byId(ST.users),L=E.byId(ST.lives);
@@ -398,6 +433,7 @@ document.addEventListener("compositionend",onType);
 function onType(e){
  if(e.target.id==="q"){Q.q=e.target.value;const p=e.target.selectionStart;render().then(()=>{const i=$("#q");i.focus();i.setSelectionRange(p,p)})}
  if(e.target.id==="imp"&&IMPORT.rows){IMPORT={raw:e.target.value};const p=e.target.selectionStart;render().then(()=>{const i=$("#imp");i.focus();i.setSelectionRange(p,p)})}
+ if(e.target.id==="lq"){LQ.q=e.target.value;const p=e.target.selectionStart;render().then(()=>{const i=$("#lq");i.focus();i.setSelectionRange(p,p)})}
  if(e.target.id==="aq"){AQ=e.target.value;const p=e.target.selectionStart;render().then(()=>{const i=$("#aq");i.focus();i.setSelectionRange(p,p)})}
 }
 document.addEventListener("change",e=>{
@@ -406,6 +442,10 @@ document.addEventListener("change",e=>{
  if(e.target.id==="fs"){Q.sort=e.target.value;render()}
  if(e.target.id==="fg"){Q.goal=e.target.checked;render()}
  if(e.target.id==="aboss"){ABOSS=e.target.checked;render()}
+ if(e.target.id==="lc"){LQ.church=e.target.value;render()}
+ if(e.target.id==="ls"){LQ.src=e.target.value;render()}
+ if(e.target.id==="lso"){LQ.sort=e.target.value;render()}
+ if(e.target.id==="lx"){LQ.xmas=e.target.checked;render()}
 });
 document.addEventListener("keydown",e=>{
  if(e.key==="Enter"&&e.target.matches?.("tr.click")){e.target.click();return}
