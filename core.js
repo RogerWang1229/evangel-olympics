@@ -1,0 +1,184 @@
+/* 傳道奧林匹克・計分規則（純函式，不碰儲存）
+   名詞見 CONTEXT.md。參加者端、後台、測試共用這一份。 */
+(function (g) {
+  const START = "2026-11-15", END = "2026-12-31", ENTRY_END = "2027-01-15", GOAL = 50;
+  const CHURCHES = {
+    北一區: ["主勝利", "基隆主盼望", "宜蘭主話語", "主愛", "信榮"],
+    北二區: ["主希望光", "信主", "主大明"],
+    北三區: ["愛與話語", "台北主話語", "天民"],
+    中區: ["主和睦光", "聖靈", "主幸福", "主生命"],
+    南區: ["主磐石", "主大永", "嘉義主盼望", "實踐"],
+  };
+  const CHURCH_LIST = Object.values(CHURCHES).flat();
+  const regionOf = (c) => Object.keys(CHURCHES).find((z) => CHURCHES[z].includes(c)) || "";
+
+  /* 活動類別（聖誕另外放最上面） */
+  const CATS = [
+    ["xmas", "🎄", "聖誕節活動"], ["worship", "⛪", "主日禮拜"], ["group", "🏠", "小組／團契"], ["bible", "📖", "查經班"],
+    ["praise", "🎵", "讚美敬拜"], ["prayer", "🙏", "禱告會"], ["sport", "⚽", "運動球類"], ["meal", "🍲", "聚餐愛筵"],
+    ["outing", "🏕️", "出遊營會"], ["class", "🎨", "才藝／講座"], ["other", "✨", "其他聚會"],
+  ];
+  const catOf = (k) => CATS.find((c) => c[0] === k);
+
+  /* 回報項目。base = 基本分；once = 每位生命只算一次；only = 只適用某種生命 */
+  const ACTS = {
+    SS: [
+      { k: "link", e: "🤝", t: "把生命連結給教師", base: 20, once: true },
+      { k: "lesson", e: "📘", t: "生命聽課", base: 10 },
+      { k: "event", e: "🔔", t: "帶生命來教會活動", base: 2 },
+    ],
+    ST: [
+      { k: "street", e: "📮", t: "路傳，留下聯絡方式", base: 2, once: true, only: "外部" },
+      { k: "meet", e: "👋", t: "和 SS 帶來的生命見面", base: 15, once: true, only: "SS帶來" },
+      { k: "intro", e: "📜", t: "前言", base: 8, once: true },
+      { k: "lesson", e: "📘", t: "生命聽課", base: 10 },
+      { k: "event", e: "🔔", t: "帶生命來教會活動", base: 4, only: "外部" },
+      { k: "pastor", e: "🙌", t: "連結給教役者", base: 2, once: true },
+      { k: "firstWorship", e: "⛪", t: "第一次參加禮拜", base: 20, once: true },
+    ],
+  };
+  const actOf = (role, k) => (ACTS[role] || []).find((a) => a.k === k);
+  /* 這位生命可以回報哪些項目 */
+  const actsFor = (role, src) => ACTS[role].filter((a) => !a.only || a.only === src);
+
+  const norm = (s) => String(s || "").normalize("NFKC").replace(/\s+/g, "").toLowerCase();
+  /* 生命的比對鍵：名字＋學校正規化後做雜湊。雲端只把這個鍵給別人，不給名字和學校 */
+  function h53(str) { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); }
+  const lifeKey = (l) => l.key || h53(norm(l.name) + "|" + norm(l.school));
+  const personKey = (p) => [p.church, p.role, norm(p.name)].join("|");
+  const okEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s || "").trim());
+
+  /* 日期都用 "YYYY-MM-DD" 字串，台灣時間 */
+  let clock = () => new Date();
+  const setClock = (f) => { clock = f; };
+  const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const today = () => iso(clock());
+  const addDays = (s, n) => iso(new Date(new Date(s + "T12:00:00").getTime() + n * 864e5));
+  const dayLabel = (s) => `${+s.slice(5, 7)}/${+s.slice(8)}（${"日一二三四五六"[new Date(s + "T12:00:00").getDay()]}）`;
+  const lastDay = () => (today() < END ? today() : END); /* 可選的最晚日期 */
+  const closed = () => today() > ENTRY_END;
+
+  const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
+  const liveLives = (st) => st.lives.filter((l) => !l.deleted);
+
+  /* 同一身分有兩人以上登記同一位生命 → 需要主辦確認 */
+  function dupMap(st) {
+    const U = byId(st.users), m = {};
+    for (const l of liveLives(st)) {
+      const u = U[l.owner];
+      if (!u) continue;
+      const k = u.role + "|" + lifeKey(l);
+      (m[k] ||= []).push(l);
+    }
+    return m;
+  }
+
+  /* 依事件日期重算所有分數。回傳每筆紀錄加上 p（分）與 note（原因） */
+  function score(st) {
+    const U = byId(st.users), L = byId(st.lives);
+    const rows = st.logs
+      .filter((x) => !x.deleted && L[x.life] && !L[x.life].deleted && U[x.user])
+      .sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
+    const shared = {}, mine = {}, out = [];
+    for (const x of rows) {
+      const u = U[x.user], life = L[x.life], a = actOf(u.role, x.act);
+      const S = (shared[u.role + "|" + lifeKey(life)] ||= { lessons: [], xmas: [] });
+      const M = (mine[life.id] ||= { done: new Set(), events: 0 });
+      let p = 0, note = "";
+      if (!a) note = "這個身分沒有這個項目";
+      else if (a.only && a.only !== life.src) note = "這個項目不適用這位生命";
+      else if (a.once) {
+        if (M.done.has(x.act)) note = "這項每位生命只算一次";
+        else { M.done.add(x.act); p = a.base; }
+      } else if (x.act === "lesson") {
+        const first = !S.lessons.length; /* 依日期排序後的第一筆（同一天看誰先回報） */
+        p = first ? 10 : 6; note = first ? "第一次聽課" : "之後的聽課";
+        S.lessons.push(x.date);
+      } else if (x.act === "event") {
+        const firstXmas = x.cat === "xmas" && !S.xmas.length;
+        if (x.cat === "xmas") S.xmas.push(x.date);
+        M.events++;
+        if (firstXmas) { p = 5; note = "第一次參加聖誕活動，聖誕加碼"; }
+        else if (u.role === "SS") p = 2;
+        else if (M.events <= 3) { p = 4; note = `第 ${M.events} 次活動（最多算 3 次）`; }
+        else note = "這位生命的活動分已滿 3 次";
+      }
+      out.push({ ...x, p, note });
+    }
+    return out;
+  }
+
+  /* 主辦調整（含期初分數），依 personKey 對應到人，還沒註冊的人之後註冊也會對上 */
+  const adjustsOf = (st, u) => (st.adjusts || []).filter((a) => !a.deleted && a.key === personKey(u));
+
+  function totalOf(st, u, scored = score(st)) {
+    const logs = scored.filter((x) => x.user === u.id).reduce((n, x) => n + x.p, 0);
+    return logs + adjustsOf(st, u).reduce((n, a) => n + a.points, 0);
+  }
+
+  /* 新增生命前檢查。error 擋下；warn 只提醒 */
+  function checkLife(st, u, d) {
+    const name = String(d.name || "").trim(), school = String(d.school || "").trim();
+    if (!name) return { error: "請填名字或暱稱" };
+    if (!school) return { error: "請填學校，之後才分得出同名的人" };
+    if (u.role === "ST" && !["外部", "SS帶來"].includes(d.src)) return { error: "請選這位生命是怎麼認識的" };
+    const k = lifeKey({ name, school });
+    if (liveLives(st).some((l) => l.owner === u.id && lifeKey(l) === k)) return { error: "這位生命已經在你的小鎮了" };
+    const U = byId(st.users);
+    const other = liveLives(st).find((l) => l.owner !== u.id && U[l.owner]?.role === u.role && lifeKey(l) === k);
+    return { warn: other ? `已經有另一位 ${u.role} 登記了「${name}・${school}」。分數照算，主辦之後會再向教會確認是不是同一位。` : "" };
+  }
+
+  /* 送出回報前檢查。回傳錯誤文字，空字串代表可以送出 */
+  function checkLog(st, u, d) {
+    if (closed()) return "回報已在 1/15 截止";
+    const life = st.lives.find((l) => l.id === d.life && !l.deleted && l.owner === u.id);
+    if (!life) return "找不到這位生命";
+    const a = actOf(u.role, d.act);
+    if (!a) return "還沒選做了什麼";
+    if (a.only && a.only !== life.src) return "這個項目不適用這位生命";
+    if (d.act === "event" && !catOf(d.cat)) return "還沒選哪一種活動";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date || "")) return "還沒選日期";
+    if (d.date < START) return "只收 11/15 之後發生的事";
+    if (d.date > END) return "只收 12/31 之前發生的事";
+    if (d.date > today()) return "日期不能晚於今天";
+    const mine = st.logs.filter((x) => !x.deleted && x.life === life.id);
+    if (a.once && mine.some((x) => x.act === d.act)) return "這一項已經回報過了";
+    if (mine.some((x) => x.act === d.act && x.date === d.date && (x.cat || "") === (d.cat || ""))) return "同一天的同一件事已經回報過了";
+    if (d.act === "event" && d.cat === "worship" && mine.some((x) => x.act === "firstWorship" && x.date === d.date)) return "這天已經回報「第一次參加禮拜」，同一場禮拜不用再報一次";
+    if (d.act === "firstWorship" && mine.some((x) => x.act === "event" && x.cat === "worship" && x.date === d.date)) return "這天已經把主日禮拜報成活動了，要改成「第一次參加禮拜」請先刪掉那筆";
+    return "";
+  }
+
+  /* 試算：這筆送出後，我的總分實際增加多少 */
+  function preview(st, u, d) {
+    const x = { id: "__preview", user: u.id, life: d.life, act: d.act, cat: d.act === "event" ? d.cat || "" : "", date: d.date, at: Infinity };
+    const next = { ...st, logs: [...st.logs, x] };
+    const row = score(next).find((r) => r.id === "__preview");
+    const gain = totalOf(next, u) - totalOf(st, u);
+    if (row && row.note === "之後的聽課" && gain === row.p && !st.logs.some((y) => !y.deleted && y.life === d.life && y.act === "lesson"))
+      return { gain, p: row.p, note: "另一位同學已經回報過這位生命聽課（「第一次」是看生命，不是看回報的人）" };
+    return { gain, p: row ? row.p : 0, note: !row || gain === row.p ? row?.note || "" : `這筆記 +${row.p}；比它晚的紀錄會一起重算，${gain ? `總分實際 ${gain > 0 ? "+" : ""}${gain}` : "總分不變"}` };
+  }
+
+  /* 全體一起：邀請到的生命（不重複）與來過聖誕活動的生命 */
+  function together(st) {
+    const L = byId(st.lives), lives = new Set(liveLives(st).map(lifeKey)), xmas = new Set();
+    for (const x of st.logs) if (!x.deleted && x.cat === "xmas" && L[x.life] && !L[x.life].deleted) xmas.add(lifeKey(L[x.life]));
+    return { lives: lives.size, xmas: xmas.size };
+  }
+
+  const recLabel = (role, x) => {
+    if (x.act === "event") { const c = catOf(x.cat); return c ? c[1] + " " + c[2] : "教會活動"; }
+    const a = actOf(role, x.act);
+    return a ? a.e + " " + a.t : x.act;
+  };
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const api = { START, END, ENTRY_END, GOAL, CHURCHES, CHURCH_LIST, regionOf, CATS, catOf, ACTS, actOf, actsFor, norm, lifeKey, personKey, okEmail, setClock, iso, today, addDays, dayLabel, lastDay, closed, byId, liveLives, dupMap, score, adjustsOf, totalOf, checkLife, checkLog, preview, together, recLabel, esc };
+  g.E = api;
+  if (typeof module !== "undefined") module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);

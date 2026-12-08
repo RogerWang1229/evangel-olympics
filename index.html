@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1838">
+<title>SS 傳道奧林匹克</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="town.css?v=7">
+</head>
+<body>
+<div class="phone" id="phone">
+ <div class="screen" id="home"></div>
+ <div class="screen" id="intro"></div>
+ <div class="shade" id="shade"></div>
+ <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+ <div class="screen" id="scene"></div>
+ <div class="screen" id="goal"></div>
+ <div class="toast" id="toast" role="status" aria-live="polite"></div>
+ <div class="modal" id="modal" role="alertdialog" aria-modal="true"></div>
+</div>
+<script src="core.js?v=7"></script>
+<script src="config.js?v=7"></script>
+<script src="store.js?v=7"></script>
+<script src="store-cloud.js?v=7"></script>
+<script>
+const $=s=>document.querySelector(s),esc=E.esc;
+let ST=null,ME=null,SC=[];
+async function refresh(){ST=await db.state();SC=E.score(ST);if(ME)ME=ST.users.find(u=>u.id===ME.id)||ME}
+const mine=()=>E.liveLives(ST).filter(l=>l.owner===ME.id).sort((a,b)=>a.at-b.at);
+const logsOf=id=>SC.filter(x=>x.life===id);
+const lifeOf=id=>ST.lives.find(l=>l.id===id);
+const myScore=()=>E.totalOf(ST,ME,SC);
+const acts=()=>E.ACTS[ME.role];
+const refDay=()=>E.today()<=E.END?E.today():E.END;
+const recName=x=>E.recLabel(ME.role,x);
+const wentToChurch=id=>logsOf(id).some(x=>x.act==="event"||x.act==="firstWorship");
+
+/* ======== 圖像 ======== */
+function snow(el,n){const d=document.createElement("div");d.className="snow";for(let i=0;i<n;i++){const s=document.createElement("i"),z=1.5+Math.random()*4;s.style.cssText=`left:${Math.random()*100}%;width:${z}px;height:${z}px;opacity:${.35+Math.random()*.6};--dx:${(Math.random()-.5)*70}px;animation-duration:${7+Math.random()*9}s;animation-delay:${-Math.random()*16}s`;d.appendChild(s)}el.appendChild(d)}
+const stars=n=>Array.from({length:n},(_,i)=>`<i class="star" style="left:${(i*53)%370}px;top:${(i*31)%110+6}px;animation-delay:${(i%7)*.3}s"></i>`).join("");
+const sleigh=`<svg width="84" height="44" viewBox="0 0 84 44" aria-hidden="true"><path d="M4 34 Q2 41 13 41 L62 41" stroke="#ffd35a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M8 16 L54 16 Q59 34 46 34 L12 34Z" fill="#d1213a"/><path d="M8 16 L54 16" stroke="#ffd35a" stroke-width="2"/><rect x="38" y="6" width="12" height="11" rx="2" fill="#2f8f5b"/><rect x="42" y="6" width="3" height="11" fill="#ffd35a"/><circle cx="27" cy="11" r="7" fill="#ffd9c2"/><path d="M19 9 Q27 -4 38 6Z" fill="#d1213a"/><circle cx="38" cy="5" r="3" fill="#fff"/><path d="M20 13 Q27 24 34 13Z" fill="#fff"/><path d="M60 24 L72 18 M72 18 l3 -7 M72 18 l6 -3" stroke="#a87346" stroke-width="3" stroke-linecap="round"/><ellipse cx="66" cy="27" rx="8" ry="5" fill="#a87346"/><circle cx="76" cy="20" r="3" fill="#ff4a5a"/></svg>`;
+const church=(x,y,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})">
+ <rect x="0" y="40" width="90" height="70" fill="#4a3a7a"/><path d="M-8 44 L45 4 L98 44Z" fill="#7a1f3d"/><path d="M-8 44 L45 4 L98 44" stroke="#fff" stroke-width="5" fill="none" stroke-linejoin="round"/>
+ <rect x="30" y="-30" width="30" height="40" fill="#4a3a7a"/><path d="M26 -28 L45 -52 L64 -28Z" fill="#7a1f3d"/>
+ <rect x="43" y="-72" width="4" height="22" fill="#ffd35a"/><rect x="37" y="-66" width="16" height="4" fill="#ffd35a"/>
+ <path class="bell" d="M39 -22 Q39 -12 36 -8 L54 -8 Q51 -12 51 -22 Q45 -27 39 -22Z" fill="#ffd35a"/>
+ <circle cx="45" cy="28" r="9" fill="#ffd35a" opacity=".95"/><path d="M45 19 V37 M36 28 H54" stroke="#c99a00" stroke-width="1.5"/>
+ <rect x="10" y="56" width="14" height="20" rx="7" fill="#ffd35a"/><rect x="66" y="56" width="14" height="20" rx="7" fill="#ffd35a"/>
+ <rect x="32" y="74" width="26" height="36" rx="13" fill="#ffe9a8"/>
+ <rect class="door l" x="32" y="74" width="13" height="36" fill="#6b3d1e"/><rect class="door r" x="45" y="74" width="13" height="36" fill="#5a3216"/>
+ <path d="M2 40 Q12 34 24 40 T48 40 T72 40 T90 40" stroke="#fff" stroke-width="4" fill="none"/></g>`;
+const person=(coat,hat,extra="")=>`<g class="leg"><rect x="-6" y="30" width="5" height="17" rx="2.5" fill="#1d1838"/></g><g class="leg b"><rect x="1" y="30" width="5" height="17" rx="2.5" fill="#1d1838"/></g>
+ <path d="M-11 33 Q-12 9 0 9 Q12 9 11 33Z" fill="${coat}"/><circle cx="0" cy="1" r="8.5" fill="#ffd9c2"/><circle cx="-3" cy="0" r="1.2" fill="#222"/><circle cx="3" cy="0" r="1.2" fill="#222"/><path d="M-2.5 4 Q0 6 2.5 4" stroke="#b05a40" fill="none" stroke-width="1.2"/>${hat}${extra}`;
+const member=person("#2f8f5b",`<path d="M-9 -2 Q0 -14 9 -2Z" fill="#3b2a1a"/>`,`<path d="M-10 11 H10" stroke="#e0445a" stroke-width="4"/><path d="M11 18 L18 24" stroke="#ffd9c2" stroke-width="3" stroke-linecap="round"/><path d="M18 24 V30" stroke="#888" stroke-width="1.5"/><rect x="15" y="30" width="7" height="9" rx="2" fill="#ffd35a" style="filter:drop-shadow(0 0 6px #ffd35a)"/>`);
+const newcomer=person("#3b5bab",`<path d="M-9 -1 Q0 -15 9 -1Z" fill="#e0445a"/><rect x="-9.5" y="-3" width="19" height="4" rx="2" fill="#fff"/><circle cx="0" cy="-13" r="3" fill="#fff"/>`);
+const pair=(cls,k=1)=>`<g class="${cls}"><g transform="scale(${k})"><g>${member}</g><path d="M-10 18 Q-17 20 -20 18" stroke="#ffd9c2" stroke-width="3" fill="none" stroke-linecap="round"/><g transform="translate(-30 2) scale(.92)">${newcomer}</g></g></g>`;
+
+/* 小鎮：最多畫 6 棟（最新的），其餘顯示「還有 N 棟」 */
+const MAXH=6;
+const shown=()=>mine().slice(-MAXH);
+function town(riseId){
+ const all=mine(),L=shown(),w=Math.min(64,232/Math.max(L.length,1));
+ const houses=L.map((l,i)=>{
+  const logs=logsOf(l.id),x=10+i*w,lit=Math.min(3,logs.length),xmas=logs.some(a=>a.cat==="xmas"),k=w/64;
+  const flag=ME.role==="ST"&&l.src==="SS帶來"?`<path d="M52 46 V74" stroke="#fff" stroke-width="1.6"/><path d="M52 46 L64 50.5 L52 55Z" fill="#ffd35a"/>`:"";
+  return `<g class="house ${l.id===riseId?"rise":""}" data-h="${l.id}" transform="translate(${x} 0)"><g transform="translate(0 ${150-80*k}) scale(${k})">
+   ${lit?`<g class="smoke" transform="translate(40 2)"><circle r="5"/><circle r="5"/><circle r="5"/></g>`:""}
+   <rect x="36" y="6" width="9" height="20" fill="#5a2a3a"/>
+   <rect x="6" y="34" width="50" height="40" fill="#3b2b5a"/><path d="M0 36 L31 10 L62 36Z" fill="#7a1f3d"/><path d="M0 36 L31 10 L62 36" stroke="#fff" stroke-width="5" fill="none" stroke-linejoin="round"/>
+   ${[0,1,2].map(j=>`<rect class="win ${j<lit?"lit":""}" x="${11+j*14}" y="44" width="10" height="11" rx="1.5" fill="#1b1430"/>`).join("")}
+   <rect x="25" y="58" width="12" height="16" rx="2" fill="#1b1430"/>${flag}
+   ${xmas?`<circle cx="31" cy="60" r="6" fill="none" stroke="#2f8f5b" stroke-width="3"/><circle cx="31" cy="55" r="1.6" fill="#e0445a"/><path class="roofstar" d="M31 0 l2.6 5.4 6 .8 -4.4 4 1.1 6 -5.3-3 -5.3 3 1.1-6 -4.4-4 6-.8Z" fill="#ffd35a"/>`:""}
+   <text x="31" y="90" text-anchor="middle" font-size="12" fill="#163463" font-family="LXGW WenKai TC,serif">${esc(l.name.slice(0,5))}</text></g></g>`}).join("");
+ const more=all.length>L.length?`<text class="more" x="128" y="146" text-anchor="middle">還有 ${all.length-L.length} 棟小屋在下面的清單</text>`:"";
+ return `<svg class="town" viewBox="0 0 372 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+  <path d="M0 110 Q90 86 190 102 T372 92 V150 H0Z" fill="#dfe9fb"/>
+  <path d="M0 126 Q120 108 230 122 T372 116 V150 H0Z" fill="#f4f8ff"/>
+  ${church(268,32,.8)}${houses}${more}</svg>`;
+}
+
+/* ======== 開場：註冊／登入 ======== */
+let role="",mode="new";
+function authForm(){
+ const ch=`<select id="ch"><option value="">請選擇</option>${Object.entries(E.CHURCHES).map(([z,cs])=>`<optgroup label="${z}">${cs.map(c=>`<option>${c}</option>`).join("")}</optgroup>`).join("")}</select>`;
+ $("#auth").innerHTML=mode==="new"?`<div class="step">
+ <label class="field"><span>Email</span><input id="em" type="email" inputmode="email" placeholder="例如：xiaohua@gmail.com" autocomplete="email"></label>
+ <label class="field"><span>本名（主辦用來對名單）</span><input id="nm" placeholder="請填全名，例如：王小華" autocomplete="name" maxlength="15"></label>
+ <label class="field"><span>我的教會</span>${ch}</label>
+ <div class="field"><span>我是</span><div class="seg"><button data-role="SS" class="${role==="SS"?"on":""}">SS 學生</button><button data-role="ST" class="${role==="ST"?"on":""}">ST 教師</button></div></div>
+ <div class="hint" id="ih"></div><button class="cta" id="enter">註冊，走進小鎮 ✨</button></div>`
+ :`<div class="step"><label class="field"><span>註冊時的 Email</span><input id="em" type="email" inputmode="email" placeholder="例如：xiaohua@gmail.com" autocomplete="email"></label>
+ <div id="wel"></div><div class="hint" id="ih"></div><button class="cta" id="enter">登入，走進小鎮 ✨</button>
+ ${db.mode==="local"?`<p style="font-size:12px;color:var(--mute);margin-top:10px">測試版示範帳號：demo@example.com</p>`:""}</div>`;
+}
+function intro(){
+ $("#phone").scrollTop=0;
+ $("#intro").style.display="";$("#intro").classList.remove("leave");
+ $("#intro").innerHTML=`${stars(26)}<div class="kicker">2026 聖誕・傳道</div><h1>SS 傳道<br>奧林匹克</h1><div class="date">2026.11.15 — 12.31</div>
+ <div class="art"><svg viewBox="0 0 372 220" width="100%" height="220" aria-hidden="true"><defs><linearGradient id="gnd" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#dfe9fb"/><stop offset="1" stop-color="#dfe9fb" stop-opacity="0"/></linearGradient></defs><path d="M0 170 Q120 140 240 160 T372 150 V220 H0Z" fill="url(#gnd)"/>${church(230,62,1)}
+ <g transform="translate(40 150)"><g class="far">${pair("",.9)}</g></g><g transform="translate(10 166)"><g class="far b">${pair("",.8)}</g></g></svg></div>
+ <div class="seg" style="margin-top:6px"><button data-mode="new" class="${mode==="new"?"on":""}">第一次來，註冊</button><button data-mode="login" class="${mode==="login"?"on":""}">我已經註冊</button></div>
+ <div id="auth"></div>`;
+ authForm();snow($("#intro"),30);
+}
+function enterTown(){
+ home(null,22);$("#intro").classList.add("leave");
+ setTimeout(()=>{$("#intro").style.display="none";count(0,myScore())},700);
+}
+
+/* ======== 首頁 ======== */
+const pos=s=>22+Math.min(1,s/E.GOAL)*250;
+function home(riseId,from){
+ $("#phone").scrollTop=0;
+ const sc=myScore(),left=Math.max(0,E.GOAL-sc),L=mine(),tg=E.together(ST),closed=E.closed();
+ $("#home").innerHTML=`<div class="sky">${stars(24)}<div class="moon"></div>
+ <button class="helpBtn" id="help">怎麼算分</button>
+ <button class="sound ${sound?"":"off"}" id="snd" aria-label="音效開關">${sound?"🔔":"🔕"}</button>
+ <button class="whoBtn" id="acct" aria-label="我的帳號與登出">👤 ${esc(ME.church)}・${esc(ME.name)}（${ME.role}）</button>
+ <div class="pts"><span id="num">${sc}</span> <small>／${E.GOAL} 分</small></div>
+ <div class="route"><span class="goal">🎁</span></div><div class="sleigh" id="sleigh" style="left:${from??pos(sc)}px">${sleigh}</div>
+ <div class="left">${left?`再 <b class="n">${left}</b> 分，雪橇就抵達終點`:"🎉 50 分達成！繼續與主一起傳道生命"}</div>${town(riseId)}</div>
+ <div class="body">
+ ${closed?`<div class="closedBar">🎄 回報已在 1/15 截止，謝謝這一季一起傳道。<br>紀錄還看得到，不能再新增或刪除。</div>`:""}
+ <h3><span>我的生命（${L.length}）</span><span style="font-size:13px">${closed||!L.length?"":"點一下回報"}</span></h3>
+ ${L.length?"":`<div class="empty">還沒有小屋。<br>邀請到一位生命，就在下面幫他蓋一棟 🏠</div>`}
+ ${L.map((l,i)=>{const logs=logsOf(l.id),p=logs.reduce((n,x)=>n+x.p,0);return `<button class="life" style="animation-delay:${Math.min(i,8)*.05}s" data-life="${l.id}" aria-label="${esc(l.name)}，${esc(l.school)}，點一下回報"><span class="ic">🏠</span><div><b>${esc(l.name)}${ME.role==="ST"?(l.src==="SS帶來"?'<span class="tag">SS 帶來</span>':'<span class="tag out">自己接觸</span>'):""}</b><span>${esc(l.school)}・${logs.length?`${logs.length} 筆・${p} 分`:"還沒有回報"}</span></div><span class="lamps">${logs.slice(-6).map(a=>`<i class="${a.cat==="xmas"?"x":"on"}"></i>`).join("")||"<i></i>"}</span></button>`}).join("")}
+ ${closed?"":`<button class="addLife" id="add">＋ 邀請到一位新的生命</button>`}
+ <div class="together">🎄 大家一起邀請了 <span class="n">${tg.lives}</span> 位生命<br>其中 <span class="n">${tg.xmas}</span> 位來過聖誕活動</div></div>`;
+ snow($("#home .sky"),26);
+ if(from!=null)requestAnimationFrame(()=>requestAnimationFrame(()=>{const s=$("#sleigh");if(s)s.style.left=pos(sc)+"px"}));
+}
+const sleighX=()=>parseFloat($("#sleigh")?.style.left)||22;
+
+/* ======== 抽屜 ======== */
+let F={};
+/* 手機返回鍵：關掉目前的抽屜／動畫，不要離開網頁 */
+let PUSHED=false;
+const pushBack=()=>{if(!PUSHED){PUSHED=true;history.pushState({layer:1},"")}};
+const popBack=()=>{if(PUSHED){PUSHED=false;history.back()}};
+window.addEventListener("popstate",()=>{if(!PUSHED)return;PUSHED=false;
+ if($("#modal").classList.contains("on"))shut();
+ if(sceneDone)endScene();else if($("#goal").classList.contains("on"))$("#goal").classList.remove("on");
+ if($("#sheet").classList.contains("open"))$("#sheet").classList.remove("open"),$("#shade").classList.remove("open")});
+function open(html,dir){pushBack();$("#sheet").innerHTML=`<div class="grab"></div><div class="step ${dir==="back"?"fromL":""}">${html}</div>`;$("#sheet").classList.add("open");$("#shade").classList.add("open");$("#sheet").scrollTop=0}
+function close(){$("#sheet").classList.remove("open");$("#shade").classList.remove("open");popBack()}
+const pv=(o)=>E.preview(ST,ME,{life:F.life,date:refDay(),...o});
+
+function stepAct(dir){
+ const l=lifeOf(F.life),logs=logsOf(l.id),closed=E.closed();
+ const list=E.actsFor(ME.role,l.src).map(a=>{
+  const done=a.once&&logs.some(x=>x.act===a.k);
+  let tag;
+  if(done)tag="已回報過";
+  else if(a.k==="event"){const g=pv({act:"event",cat:"other"}).gain,x=pv({act:"event",cat:"xmas"}).gain;tag=x>g?`+${g}・聖誕 +${x}`:"+"+g}
+  else tag="+"+pv({act:a.k}).gain;
+  return `<button class="act" data-act="${a.k}" ${done||closed?"disabled":""}><span class="e">${a.e}</span>${a.t}<span class="p">${tag}</span></button>`}).join("");
+ open(`<h4>${esc(l.name)}${ME.role==="ST"&&l.src==="SS帶來"?'<span class="tag" style="background:#3b5bab22;color:#3b5bab">SS 帶來</span>':""}</h4><div class="sub">${esc(l.school)}・${closed?"回報已截止":"這次做了什麼？"}</div>
+ ${list}
+ ${logs.length?`<div class="recs"><div class="sub" style="margin:18px 0 6px">已回報的紀錄${closed?"":"・填錯可以刪掉"}</div>
+ ${[...logs].reverse().map(x=>`<div class="rec" id="rec-${x.id}"><span>${E.dayLabel(x.date)}　${recName(x)}${x.p===0&&x.note?`<br><small class="note">${esc(x.note)}</small>`:""}</span><b class="n">+${x.p}</b>${closed?"":`<button class="del" data-del="${x.id}" aria-label="刪除 ${E.dayLabel(x.date)} ${esc(recName(x).replace(/<[^>]*>/g,""))}">刪除</button>`}</div>`).join("")}</div>`:""}
+ ${closed?"":`<button class="rmHouse" data-rm>拆掉這棟小屋（刪除這位生命）</button>`}`,dir);
+}
+function stepCat(dir){
+ const l=lifeOf(F.life),xg=pv({act:"event",cat:"xmas"}),og=pv({act:"event",cat:"other"}).gain,firstX=!logsOf(l.id).some(x=>x.cat==="xmas");
+ open(`<button class="back" data-back="act">← 上一步</button><h4>哪一種活動？</h4><div class="sub">帶 ${esc(l.name)} 來的是…</div>
+ <button class="xmasCard" data-cat="xmas" aria-label="聖誕節活動，+${xg.gain} 分"><span style="font-size:34px">🎄</span><div><b>聖誕節活動</b><small>${firstX?"第一次參加，聖誕加碼！":"已經參加過聖誕活動"}</small><small>任何教會的聖誕活動都算</small></div><span class="p">+${xg.gain}</span></button>
+ <div class="cats">${E.CATS.slice(1).map(([k,e,t])=>`<button data-cat="${k}">${e} ${t}</button>`).join("")}</div>
+ <div class="note" style="margin-top:10px">一般活動 ${og?"+"+og+" 分":"照今天算，這位生命的活動分已滿 3 次（補登更早的日期會重新計算）"}</div>`,dir);
+}
+function stepDate(dir){
+ const l=lifeOf(F.life),a=E.actOf(ME.role,F.act),c=F.act==="event"?E.catOf(F.cat):null;
+ const T=E.today(),Y=E.addDays(T,-1),canToday=T<=E.END,canYest=Y>=E.START&&Y<=E.END;
+ const wk=F.act==="firstWorship"||F.cat==="worship",SUN=(()=>{let d=E.lastDay();while(new Date(d+"T12:00:00").getDay())d=E.addDays(d,-1);return d})(),canSun=wk&&SUN>=E.START&&SUN!==T&&SUN!==Y;
+ if(!F.dmode)F.dmode=canSun?"sun":canToday?"today":"other";
+ if(F.dmode==="today")F.date=T;else if(F.dmode==="yest")F.date=Y;else if(F.dmode==="sun")F.date=SUN;else if(!F.otherSet)F.date="";
+ open(`<button class="back" data-back="${F.act==="event"?"cat":"act"}">← 上一步</button><h4>哪一天？</h4><div class="sub">${canToday?"點一下就好":"活動已結束，補登 12/31 之前的事"}</div>
+ <div class="chips">${canToday?`<button data-date="today" class="${F.dmode==="today"?"on":""}">今天 ${E.dayLabel(T)}</button>`:""}${canYest?`<button data-date="yest" class="${F.dmode==="yest"?"on":""}">昨天 ${E.dayLabel(Y)}</button>`:""}${canSun?`<button data-date="sun" class="${F.dmode==="sun"?"on":""}">主日 ${E.dayLabel(SUN)}</button>`:""}<button data-date="other" class="${F.dmode==="other"?"on":""}">其他日期</button></div>
+ ${F.dmode==="other"?`<label class="field"><span>選 ${E.dayLabel(E.START)} 到 ${E.dayLabel(E.lastDay())} 之間</span><input id="dt" type="date" min="${E.START}" max="${E.lastDay()}" value="${F.dmode==="other"&&F.date?F.date:""}"></label>`:""}
+ <div class="summary" id="sum"></div><div class="hint" id="sh"></div>
+ <button class="go" id="send">送出，點亮小屋 ✨</button>`,dir);
+ summary();
+}
+function summary(){
+ const l=lifeOf(F.life),a=E.actOf(ME.role,F.act),c=F.act==="event"?E.catOf(F.cat):null,d={life:F.life,act:F.act,cat:F.cat,date:F.date};
+ const err=E.checkLog(ST,ME,d);
+ let html=`${esc(l.name)}・${a.e} ${a.t}${c?`<br>${c[1]} ${c[2]}`:""}${F.date?`<br>${E.dayLabel(F.date)}`:""}`;
+ if(!err&&(F.cat==="worship"||F.act==="firstWorship")&&F.date&&new Date(F.date+"T12:00:00").getDay()!==0)html+=`<div class="zero">提醒：${E.dayLabel(F.date)} 不是星期日，確定是主日禮拜嗎？</div>`;
+ if(!err){const p=E.preview(ST,ME,d);html+=p.gain?`<br>這筆可以得 <b class="n">+${p.gain}</b> 分${p.note?`<div class="note">${esc(p.note)}</div>`:""}`:`<br><b>總分不變</b>，但一樣會記下來${p.note?`<div class="note">${esc(p.note)}</div>`:""}`}
+ $("#sum").innerHTML=html;$("#sh").textContent=err&&F.date?err:"";$("#send").disabled=!!err;
+}
+function stepNew(warn){
+ open(`<h4>邀請到新的生命 🎉</h4><div class="sub">先記下他是誰，之後點小屋就能回報</div>
+ <label class="field"><span>名字或暱稱</span><input id="ln" placeholder="例如：小安" value="${esc(F.name||"")}" maxlength="20"></label>
+ <label class="field"><span>學校或認識的地方</span><input id="ls" placeholder="請填完整校名，例如：建國高中" value="${esc(F.school||"")}" maxlength="30"></label>
+ ${ME.role==="ST"?`<div class="field"><span>怎麼認識的？</span><div class="seg"><button data-src="外部" class="${F.src==="外部"?"on":""}">我自己接觸的</button><button data-src="SS帶來" class="${F.src==="SS帶來"?"on":""}">SS 帶來的</button></div></div>`:""}
+ ${warn?`<div class="warnBox">🔔 ${esc(warn)}</div>`:""}
+ <div class="hint" id="nh"></div><button class="go" id="mk">${warn?"知道了，照樣蓋小屋 🏠":"蓋一棟小屋 🏠"}</button>`);
+ if(!warn)setTimeout(()=>$("#ln")?.focus(),450);
+}
+function stepAcct(){
+ open(`<h4>${esc(ME.name)}</h4><div class="sub">${esc(ME.church)}・${ME.role==="SS"?"SS 學生":"ST 教師"}・${esc(ME.email)}</div>
+ <button class="menuBtn" id="help2">📋 怎麼算分</button>
+ <button class="menuBtn" id="out">🚪 登出（換別的帳號）</button>
+ <p class="note" style="margin-top:14px">名字、教會或身分填錯了，請告訴主辦幫你改，分數不會不見。</p>`);
+}
+function stepHelp(){
+ const row=(e,t,p,s="")=>`<tr><td>${e} ${t}${s?`<small>${s}</small>`:""}</td><td>${p}</td></tr>`;
+ const ss=`<table class="help">${row("🤝","把生命連結給教師","20","每位生命一次")}${row("📘","生命聽課","10 / 6","這位生命第一次聽課 10，之後每次 6")}${row("🔔","帶生命來教會活動","2","每次都算")}${row("🎄","第一次參加聖誕活動","5","這次拿 5 分（不是 2 分）")}</table>`;
+ const st=`<table class="help">${row("📮","路傳，留下聯絡方式","2","自己接觸的生命，一次")}${row("👋","和 SS 帶來的生命見面","15","每位一次")}${row("📜","前言","8","每位一次")}${row("📘","生命聽課","10 / 6","第一次 10，之後每次 6")}${row("🔔","帶生命來教會活動","4","自己接觸的生命，最多 3 次")}${row("🎄","第一次參加聖誕活動","5","這次拿 5 分（不是 4 分），不受 3 次限制")}${row("🙌","連結給教役者","2","每位一次")}${row("⛪","第一次參加禮拜","20","每位一次")}</table>`;
+ open(`<h4>怎麼算分</h4><div class="sub">累積 ${E.GOAL} 分達成目標・11/15 到 12/31 發生的事，1/15 前都能補登</div>
+ ${ME.role==="SS"?`<h5>SS 學生</h5>${ss}<h5 style="color:#8a93a8">ST 教師（參考）</h5>${st}`:`<h5>ST 教師</h5>${st}<h5 style="color:#8a93a8">SS 學生（參考）</h5>${ss}`}
+ <p class="note">「第一次」是看這位生命，不是看回報的人。填錯了就刪掉重報，分數會自動重算。</p>
+ <button class="go soft" data-closesheet>知道了</button>`);
+}
+
+/* ======== 動畫 ======== */
+function burst(x,y,colors=["#ffd35a","#e0445a","#2f8f5b","#fff","#7fb2ff"]){
+ const b=document.createElement("div");b.className="burst";b.style.cssText=`left:${x}px;top:${y}px`;
+ for(let i=0;i<26;i++){const s=document.createElement("i"),a=i/26*Math.PI*2,r=50+Math.random()*60;s.style.cssText=`background:${colors[i%colors.length]};--x:${Math.cos(a)*r}px;--y:${Math.sin(a)*r}px`;b.appendChild(s)}
+ $("#phone").appendChild(b);setTimeout(()=>b.remove(),1000);
+}
+function plus(x,y,t){const p=document.createElement("div");p.className="plus";p.textContent=t;p.style.cssText=`left:${x}px;top:${y}px`;$("#phone").appendChild(p);setTimeout(()=>p.remove(),1700)}
+function count(from,to){const el=$("#num");if(!el)return;const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/900);el.textContent=Math.round(from+(to-from)*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0)}
+let lastToast;
+function toast(html){const t=$("#toast");t.classList.toggle("top",$("#sheet").classList.contains("open"));t.innerHTML=html;t.classList.add("on");clearTimeout(lastToast);lastToast=setTimeout(()=>t.classList.remove("on"),3800)}
+function houseXY(id){
+ const L=shown(),i=Math.max(0,L.findIndex(l=>l.id===id)),w=Math.min(64,232/Math.max(L.length,1)),sky=$("#home .sky").getBoundingClientRect(),ph=$("#phone").getBoundingClientRect(),k=sky.width/372;
+ return [sky.left-ph.left+(10+i*w+w*.48)*k,sky.top-ph.top+sky.height-80*k];
+}
+
+const tree=(x,y)=>`<g transform="translate(${x} ${y}) scale(1.3)"><g class="tree"><path d="M0 -70 L22 -36 H12 L30 -8 H-30 L-12 -36 H-22Z" fill="#2f8f5b"/><rect x="-4" y="-8" width="8" height="10" fill="#6b3d1e"/><path d="M0 -80 l3 6 6 1 -4.5 4 1 6 -5.5-3 -5.5 3 1-6 -4.5-4 6-1Z" fill="#ffd35a"/><circle cx="-8" cy="-30" r="3" fill="#e0445a"/><circle cx="10" cy="-20" r="3" fill="#ffd35a"/><circle cx="-14" cy="-14" r="3" fill="#7fb2ff"/><circle cx="6" cy="-48" r="2.5" fill="#e0445a"/></g></g>`;
+/* 帶生命來教會：每位生命只播一次 */
+let sceneDone=null;
+function scene(name,pts,note,after,xmas){
+ $("#scene").className="screen"+(xmas?" xmas":"");
+ $("#scene").innerHTML=`<button class="skip" data-skip>略過 ›</button>${stars(30)}
+ <div class="msg"><h2>${esc(name)} ${xmas?"來過聖誕節了！":"來教會了！"}</h2><div class="n">+${pts}</div><p>${note}</p></div>
+ <svg viewBox="30 170 342 270" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 300 Q120 270 250 288 T372 280 V440 H0Z" fill="#dfe9fb"/><path d="M0 340 Q160 316 372 332 V440 H0Z" fill="#f4f8ff"/>
+ <path class="beam" d="M243 360 L270 360 L330 440 L180 440Z" fill="#ffe9a8" opacity=".5"/>
+ ${xmas?tree(176,330):""}${church(212,250,1.05)}
+ <g transform="translate(40 318)"><g class="far" style="opacity:.55">${pair("",.65)}</g></g>
+ <g transform="translate(20 326)"><g class="far b" style="opacity:.55">${pair("",.6)}</g></g>
+ <g transform="translate(64 330)">${pair("pair",1.15)}</g></svg>
+ <button class="cta done" data-skip>回到小鎮</button>`;
+ snow($("#scene"),30);sceneDone=after;pushBack();
+ requestAnimationFrame(()=>$("#scene").classList.add("on"));setTimeout(()=>chime([1046,1318,1568,2093]),2500);
+}
+function endScene(){if(!sceneDone)return;popBack();$("#scene").classList.remove("on");const f=sceneDone;sceneDone=null;setTimeout(f,350)}
+
+/* 音效：預設靜音，合成鈴聲，不載入檔案 */
+let sound=localStorage.getItem("evangel-sound")==="1",ac=null;
+function chime(notes=[1568,1976,2349]){
+ if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+ notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.12;o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+1.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.3)})}catch(e){}
+}
+/* 所有刪除都經過這個確認視窗 */
+let onOk=null;
+function ask(title,body,ok,fn){$("#modal").innerHTML=`<div class="box"><h5>${title}</h5><p>${body}</p><div class="btns"><button data-no>取消</button><button class="danger" data-ok>${ok}</button></div></div>`;onOk=fn;$("#modal").classList.add("on");setTimeout(()=>$("#modal [data-no]")?.focus(),50)}
+const shut=()=>{$("#modal").classList.remove("on");onOk=null};
+
+/* 達成 50 分：每人只播一次 */
+function goal(){
+ $("#goal").innerHTML=`${stars(30)}<svg class="giftbox" width="150" height="150" viewBox="0 0 150 150" aria-hidden="true"><defs><radialGradient id="gl"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".9"/><stop offset="1" stop-color="#ffd35a" stop-opacity="0"/></radialGradient></defs><circle class="glow" cx="75" cy="60" r="72" fill="url(#gl)"/>
+ <rect x="30" y="70" width="90" height="66" rx="6" fill="#c4112f"/><rect x="68" y="70" width="14" height="66" fill="#ffd35a"/>
+ <g class="lid"><rect x="24" y="52" width="102" height="22" rx="6" fill="#a50e28"/><rect x="68" y="52" width="14" height="22" fill="#ffd35a"/><path d="M75 52 C52 24 40 46 75 52 C98 24 110 46 75 52Z" fill="#ffd35a"/></g></svg>
+ <h2>50 分達成！🎉</h2><p>喜悅的與主傳道生命吧！<br>這個聖誕節，<br>我們把生命的禮物<br>獻給親愛的主！</p>
+ <button class="cta" data-goal>繼續邀請 ✨</button>`;
+ snow($("#goal"),40);pushBack();requestAnimationFrame(()=>$("#goal").classList.add("on"));
+ [1000,1300,1650].forEach((t,k)=>setTimeout(()=>{const g=$("#goal .giftbox").getBoundingClientRect(),p=$("#phone").getBoundingClientRect();burst(g.left-p.left+75+(k-1)*40,g.top-p.top+60)},t));setTimeout(()=>chime([1318,1568,1976,2637]),900);
+}
+function maybeGoal(from){
+ const k="evangel-goal-"+ME.id;
+ if(from<E.GOAL&&myScore()>=E.GOAL&&!localStorage.getItem(k)){localStorage.setItem(k,"1");setTimeout(()=>{close();shut();goal()},900)}
+}
+
+/* ======== 事件 ======== */
+let busy=false;
+document.addEventListener("input",async e=>{
+ if(e.target.id==="em"&&mode==="login"){
+  const a=await db.peek(e.target.value);
+  $("#wel").innerHTML=a?`<div class="welcome">👋 歡迎回來，<b>${esc(a.name)}</b><br><span style="color:var(--mute)">${esc(a.church)}・${a.role}</span></div>`:"";
+ }
+});
+document.addEventListener("change",e=>{
+ if(e.target.id==="dt"){F.date=e.target.value;F.otherSet=true;summary()}
+});
+document.addEventListener("keydown",e=>{
+ if(e.key==="Enter"&&["em","nm"].includes(e.target.id))$("#enter")?.click();
+ if(e.key==="Enter"&&["ln","ls"].includes(e.target.id))$("#mk")?.click();
+ if(e.key==="Escape"){if($("#modal").classList.contains("on"))shut();else if(sceneDone)endScene();else if($("#goal").classList.contains("on")){$("#goal").classList.remove("on");popBack()}else close()}
+});
+document.addEventListener("click",async e=>{
+ if(e.target.id==="modal"){shut();return}
+ const b=e.target.closest("button,#shade");if(!b||busy)return;const d=b.dataset||{};
+ if(d.role){role=d.role;document.querySelectorAll("[data-role]").forEach(x=>x.classList.toggle("on",x===b))}
+ else if(d.mode){const em=$("#em")?.value||"";mode=d.mode;document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("on",x===b));authForm();if(em){$("#em").value=em;$("#em").dispatchEvent(new Event("input",{bubbles:true}))}}
+ else if(d.src){F.src=d.src;$("#nh")&&($("#nh").textContent="");document.querySelectorAll("[data-src]").forEach(x=>x.classList.toggle("on",x===b))}
+ else if(b.id==="enter"){
+  const em=$("#em").value.trim().toLowerCase(),say=t=>$("#ih").textContent=t;
+  if(!E.okEmail(em))return say("請填正確的 Email，例如 xiaohua@gmail.com");
+  let r;
+  if(mode==="new"){
+   const n=$("#nm").value.trim(),c=$("#ch").value;
+   if(!n)return say("請填你的本名");if(!c)return say("請選你的教會");if(!role)return say("請選你是 SS 學生還是 ST 教師");
+   busy=true;r=await db.register({email:em,name:n,church:c,role});busy=false;
+   if(r.error==="exists"){mode="login";intro();$("#em").value=em;$("#em").dispatchEvent(new Event("input",{bubbles:true}));$("#ih").textContent="這個 Email 已經註冊過，直接登入就好";return}
+  } else {busy=true;r=await db.login(em);busy=false}
+  if(r.error)return say(r.error);
+  ME=r.user;await refresh();enterTown();
+ }
+ else if(b.id==="snd"){sound=!sound;localStorage.setItem("evangel-sound",sound?"1":"0");b.textContent=sound?"🔔":"🔕";b.classList.toggle("off",!sound);chime()}
+ else if(b.id==="acct")stepAcct();
+ else if(b.id==="help"||b.id==="help2")stepHelp();
+ else if(d.closesheet!==undefined)close();
+ else if(b.id==="out"){close();await db.logout();ME=null;$("#home").innerHTML="";mode="login";role="";intro()}
+ else if(d.no!==undefined)shut();
+ else if(d.ok!==undefined){const f=onOk;shut();f&&f()}
+ else if(d.goal!==undefined){$("#goal").classList.remove("on");popBack()}
+ else if(d.rm!==undefined){
+  const l=lifeOf(F.life),logs=logsOf(l.id),pts=myScore()-E.totalOf({...ST,lives:ST.lives.map(y=>y.id===l.id?{...y,deleted:true}:y)},ME);
+  ask(`拆掉「${esc(l.name)}」的小屋？`,logs.length?`這位生命的 <b>${logs.length} 筆紀錄</b>也會一起刪除，總分 <b>−${pts} 分</b>。`:"這位生命還沒有任何紀錄。","確定拆掉",async()=>{
+   close();const from=myScore(),x=sleighX(),g=document.querySelector(`.house[data-h="${l.id}"]`);if(g)g.classList.add("sink");
+   const r=await db.removeLife(ME,l.id);if(r.error)return toast("⚠️ "+esc(r.error));
+   await refresh();
+   setTimeout(()=>{home(null,x);count(from,myScore());toast(`🗑 已刪除：${esc(l.name)}`)},650);
+  });
+ }
+ else if(b.id==="shade")close();
+ else if(d.life!==undefined){F={life:d.life};stepAct()}
+ else if(d.act){F.act=d.act;F.cat="";F.dmode="";F.otherSet=false;d.act==="event"?stepCat():stepDate()}
+ else if(d.cat){F.cat=d.cat;F.dmode="";F.otherSet=false;stepDate()}
+ else if(d.back){d.back==="act"?stepAct("back"):stepCat("back")}
+ else if(d.date){F.dmode=d.date;F.otherSet=false;stepDate()}
+ else if(b.id==="send"){
+  const l=lifeOf(F.life),first=!wentToChurch(l.id),from=myScore(),x=sleighX(),f={...F};
+  busy=true;const r=await db.addLog(ME,{life:f.life,act:f.act,cat:f.cat,date:f.date});busy=false;
+  if(r.error){$("#sh").textContent=r.error;return}
+  await refresh();close();
+  const isChurch=(f.act==="event"||f.act==="firstWorship")&&first;
+  const finish=()=>{home(null,x);count(from,myScore());maybeGoal(from);const [hx,hy]=houseXY(l.id);setTimeout(()=>{burst(hx,hy);plus(hx-16,hy-40,"+"+r.gain);chime()},250);
+   toast(r.gain?`✅ ${esc(l.name)}　+${r.gain} 分`:`📝 已記下：${esc(l.name)}・${recName(f)}`)};
+  if(isChurch)setTimeout(()=>scene(l.name,r.gain,f.cat==="xmas"?"🎄 第一次參加聖誕活動":f.act==="firstWorship"?"第一次參加禮拜":"一起走進教會的路，又近了一步",finish,f.cat==="xmas"),300);
+  else setTimeout(finish,250);
+ }
+ else if(d.del!==undefined){
+  const l=lifeOf(F.life),x=SC.find(y=>y.id===d.del);
+  const loss=myScore()-E.totalOf({...ST,logs:ST.logs.map(y=>y.id===x.id?{...y,deleted:true}:y)},ME);
+  ask("刪除這筆紀錄？",`${esc(l.name)}・${recName(x)}<br>${E.dayLabel(x.date)}・${loss?`總分 <b>${loss>0?"−":"+"}${Math.abs(loss)} 分</b>`:"<b>總分不變</b>"}<br><span style="font-size:13px">${loss!==x.p&&loss?`這筆記 +${x.p}，刪掉後其他紀錄會依日期重算，所以總分實際${loss>=0?"少":"多"} ${Math.abs(loss)} 分`:"刪除後會依日期重新計算分數"}</span>`,"確定刪除",async()=>{
+   const from=myScore(),sx=sleighX();$("#rec-"+x.id)?.classList.add("gone");
+   const r=await db.removeLog(ME,x.id);if(r.error)return toast("⚠️ "+esc(r.error));
+   await refresh();
+   setTimeout(()=>{home(null,sx);count(from,myScore());stepAct();toast(`🗑 已刪除：${esc(l.name)}・${recName(x)}・${E.dayLabel(x.date)}`)},450);
+  });
+ }
+ else if(d.skip!==undefined)endScene();
+ else if(b.id==="add"){F={src:""};stepNew()}
+ else if(b.id==="mk"){
+  F.name=$("#ln").value.trim();F.school=$("#ls").value.trim();
+  const c=E.checkLife(ST,ME,F);
+  if(c.error){$("#nh").textContent=c.error;return}
+  if(c.warn&&!F.warned){F.warned=true;stepNew(c.warn);return}
+  busy=true;const r=await db.addLife(ME,F);busy=false;
+  if(r.error){$("#nh").textContent=r.error;return}
+  await refresh();close();const x=sleighX(),n=r.life.name;
+  setTimeout(()=>{home(r.life.id,x);$("#home").scrollTop=0;const [hx,hy]=houseXY(r.life.id);setTimeout(()=>burst(hx,hy,["#fff","#ffd35a","#bfe0ff"]),600);
+   toast(`🏠 ${esc(n)} 的小屋蓋好了！點它就能回報`)},300);
+ }
+});
+/* 開始改欄位，舊的錯誤提示就收起來 */
+document.addEventListener("input",e=>{if(["em","nm"].includes(e.target.id)&&$("#ih"))$("#ih").textContent="";if(["ln","ls"].includes(e.target.id)&&$("#nh"))$("#nh").textContent=""});
+document.addEventListener("change",e=>{if(e.target.id==="ch"&&$("#ih"))$("#ih").textContent=""});
+/* 改名字或學校後，重新檢查一次是否重複 */
+document.addEventListener("input",e=>{if(["ln","ls"].includes(e.target.id)&&F.warned){F.warned=false;$("#mk").textContent="蓋一棟小屋 🏠";document.querySelector(".warnBox")?.remove()}});
+
+/* 關起來的視窗不讓鍵盤和讀屏摸到 */
+const hideWhenOff=(id,on)=>{const el=$(id),f=()=>el.inert=!el.classList.contains(on);f();new MutationObserver(f).observe(el,{attributes:true,attributeFilter:["class"]})};
+hideWhenOff("#sheet","open");hideWhenOff("#modal","on");hideWhenOff("#scene","on");hideWhenOff("#goal","on");
+
+/* 別的分頁（例如主辦後台）改了資料 */
+db.onChange(async()=>{if(!ME)return;await refresh();if(!$("#sheet").classList.contains("open"))home(null)});
+
+(async()=>{
+ ME=await db.me();
+ if(ME){await refresh();$("#intro").style.display="none";home(null)}
+ else{await refresh();intro()}
+})();
+</script>
+</body>
+</html>
