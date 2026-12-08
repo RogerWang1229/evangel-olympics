@@ -119,10 +119,10 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{white-space:nowrap;flex:none
 <main id="main"></main>
 <div class="shade" id="shade"></div><div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="參加者詳細資料"></div>
 <div class="dialog" id="dialog" role="dialog" aria-modal="true"></div><div class="toast" id="toast"></div><button class="stale" id="stale">🔄 有新資料，點這裡更新</button>
-<script src="core.js?v=21"></script>
-<script src="config.js?v=21"></script>
-<script src="store.js?v=21"></script>
-<script src="store-cloud.js?v=21"></script>
+<script src="core.js?v=22"></script>
+<script src="config.js?v=22"></script>
+<script src="store.js?v=22"></script>
+<script src="store-cloud.js?v=22"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST,SC,TAB="overview",OPEN=null,Q={church:"",role:"",q:"",sort:"score"};
@@ -202,7 +202,7 @@ function overview(){
   ${[...C].sort((a,b)=>b.score-a.score||b.ss+b.st-a.ss-a.st).map((c,i)=>{const z=v=>v?v:`<span style="color:#c3c9d6">0</span>`;return `<tr class="click" tabindex="0" data-church="${esc(c.church)}" style="${c.ss+c.st?"":"opacity:.55"}"><td>${i<3&&c.score?["🥇","🥈","🥉"][i]+" ":""}${esc(c.church)}<span class="diff"> ${c.region}</span></td><td class="r">${z(c.ss)}</td><td class="r">${z(c.st)}</td><td class="r">${z(c.lives)}</td><td class="r" style="color:var(--berry)">${z(c.xmas)}</td><td class="r">${z(c.logs)}</td><td class="r"><b>${z(c.score)}</b></td><td class="r">${z(c.goal)}</td></tr>`}).join("")}
   </tbody></table></div></div>
   <div><h2>帶來的活動類別</h2><div class="sub">單位是人次：同一位生命去兩次就算 2 人次。聖誕節活動共 ${xlogs} 人次、${tg.xmas} 位生命。</div><div class="card bars">${cats.map(c=>`<div class="row ${c.k==="xmas"?"hot":""}"><span class="t">${c.t}</span><div class="bar" style="width:${c.v/maxC*100}%"></div><span class="v">${c.v} 人次</span></div>`).join("")}</div>
-  <h2>各項目回報數</h2><div class="card bars">${acts.map(a=>`<div class="row"><span class="t" style="font-size:12px">${a.t}</span><div class="bar" style="width:${a.v/maxA*100}%"></div><span class="v">${a.v}</span></div>`).join("")}</div></div>
+  <h2>各項目回報數</h2><div class="sub">單位是筆：參加者每回報一次算一筆，不含已刪除。</div><div class="card bars">${acts.map(a=>`<div class="row"><span class="t" style="font-size:12px">${a.t}</span><div class="bar" style="width:${a.v/maxA*100}%"></div><span class="v">${a.v} 筆</span></div>`).join("")}</div></div>
  </div>`;
 }
 function drawDaily(){
