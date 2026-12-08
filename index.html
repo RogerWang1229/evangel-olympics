@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="town.css?v=7">
+<link rel="stylesheet" href="town.css?v=8">
 </head>
 <body>
 <div class="phone" id="phone">
@@ -111,7 +111,8 @@ function enterTown(){
 }
 
 /* ======== 首頁 ======== */
-const pos=s=>22+Math.min(1,s/E.GOAL)*250;
+/* 雪橇的位置：滿分時停在 🎁 左邊，不要蓋住禮物 */
+const pos=s=>22+Math.min(1,s/E.GOAL)*Math.max(150,($("#phone")?.clientWidth||375)-162);
 function home(riseId,from){
  $("#phone").scrollTop=0;
  const sc=myScore(),left=Math.max(0,E.GOAL-sc),L=mine(),tg=E.together(ST),closed=E.closed();
@@ -120,8 +121,8 @@ function home(riseId,from){
  <button class="sound ${sound?"":"off"}" id="snd" aria-label="音效開關">${sound?"🔔":"🔕"}</button>
  <button class="whoBtn" id="acct" aria-label="我的帳號與登出">👤 ${esc(ME.church)}・${esc(ME.name)}（${ME.role}）</button>
  <div class="pts"><span id="num">${sc}</span> <small>／${E.GOAL} 分</small></div>
- <div class="route"><span class="goal">🎁</span></div><div class="sleigh" id="sleigh" style="left:${from??pos(sc)}px">${sleigh}</div>
- <div class="left">${left?`再 <b class="n">${left}</b> 分，雪橇就抵達終點`:"🎉 50 分達成！繼續與主一起傳道生命"}</div>${town(riseId)}</div>
+ <div class="route${left?"":" done"}"><span class="goal">🎁</span>${left?"":`<span class="sparks" aria-hidden="true">${"<i></i>".repeat(8)}</span>`}</div><div class="sleigh${left?"":" done"}" id="sleigh" style="left:${from??pos(sc)}px">${sleigh}</div>
+ <div class="left${left?"":" done"}">${left?`再 <b class="n">${left}</b> 分，雪橇就抵達終點`:"🎉 50 分達成！繼續與主一起傳道生命"}</div>${town(riseId)}</div>
  <div class="body">
  ${closed?`<div class="closedBar">🎄 回報已在 1/15 截止，謝謝這一季一起傳道。<br>紀錄還看得到，不能再新增或刪除。</div>`:""}
  <h3><span>我的生命（${L.length}）</span><span style="font-size:13px">${closed||!L.length?"":"點一下回報"}</span></h3>
