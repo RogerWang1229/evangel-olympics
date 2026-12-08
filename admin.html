@@ -295,12 +295,10 @@ function closeDrawer(){const was=OPEN;OPEN=null;$("#drawer").classList.remove("o
 /* 待確認：重複認領 */
 function follow(){
  const D=dupGroups(),U=E.byId(ST.users);
- return `<h2>重複認領</h2><div class="sub">同一身分有兩人以上登記了同名同校的生命，而且都有回報。分數都先照算。請該教會的 ST 向本人確認：<br>・不是同一個人，或兩人都合理 → 按「確認沒問題」<br>・其中一筆是重複的 → 點名字進去刪掉那筆紀錄（這一列就會消失）</div>
- ${D.length?`<div class="tbl"><table><thead><tr><th>生命</th><th>身分</th><th>登記的人（這位生命給他的分數）</th><th>請誰確認</th><th></th></tr></thead><tbody>
- ${D.map(([k,ls])=>{const u0=U[ls[0].owner],churches=[...new Set(ls.map(l=>U[l.owner].church))];
-  const sts=ST.users.filter(u=>u.role==="ST"&&churches.includes(u.church)&&!ls.some(l=>l.owner===u.id));
+ return `<h2>重複認領</h2><div class="sub">同一身分有兩人以上登記了同名同校的生命，而且都有回報。分數都先照算。確認後：<br>・不是同一個人，或兩人都合理 → 按「確認沒問題」<br>・其中一筆是重複的 → 點名字進去刪掉那筆紀錄（這一列就會消失）</div>
+ ${D.length?`<div class="tbl"><table><thead><tr><th>生命</th><th>身分</th><th>登記的人（這位生命給他的分數）</th><th></th></tr></thead><tbody>
+ ${D.map(([k,ls])=>{const u0=U[ls[0].owner];
   return `<tr><td><b>${esc(ls[0].name)}</b>・${esc(ls[0].school)}</td><td>${roleTag(u0.role)}</td><td>${ls.map(l=>{const u=U[l.owner],n=SC.filter(x=>x.life===l.id).reduce((s,x)=>s+x.p,0);return `<a href="#" data-person="${u.id}">${esc(u.name)}</a>（${esc(u.church)}，${n} 分）`}).join("<br>")}</td>
-  <td>${churches.map(c=>{const s=sts.filter(u=>u.church===c);return s.length?s.map(u=>`${esc(u.name)}（${esc(c)} ST）<div class="diff">${esc(u.email)}</div>`).join(""):`${esc(c)} 的 ST<div class="diff">還沒有 ST 註冊，請直接聯絡教會</div>`}).join("")}</td>
   <td><button class="btn light small" data-resolve="${esc(k)}">確認沒問題</button></td></tr>`}).join("")}
  </tbody></table></div>`:`<div class="empty">🎉 目前沒有需要確認的重複認領</div>`}`;
 }
