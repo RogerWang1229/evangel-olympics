@@ -184,7 +184,7 @@ function overview(){
   <div class="card kpi"><span>參加者</span><b>${P.length}</b><small>SS ${ss}・ST ${st}</small></div>
   <div class="card kpi"><span>邀請到的生命</span><b>${tg.lives}</b><small>同名同校只算一位</small></div>
   <div class="card kpi"><span>回報筆數</span><b>${SC.length}</b><small>不含已刪除</small></div>
-  <button class="card kpi" data-goalcard style="text-align:left"><span>達成 ${E.GOAL} 分 ›</span><b>${goal}</b><small>已發禮券 ${P.filter(p=>p.voucher).length}・<b style="font-size:inherit;color:var(--berry)">待發 ${P.filter(p=>p.score>=E.GOAL&&!p.voucher).length}</b>・點這裡看名單</small></button></div>
+  <button class="card kpi" data-goalcard style="text-align:left"><span>達成 ${E.GOAL} 分 ›</span><b>${goal}</b><small>1/15 補登截止後，匯出這份名單發禮券・點這裡看名單</small></button></div>
  <h2>每天的回報</h2><div class="sub">11/15 起，依事件發生的日期。紅色是聖誕節活動。</div>
  <div class="card chart" id="daily"><div class="legend"><span><i style="background:var(--berry)"></i>聖誕節活動</span><span><i style="background:var(--blue)"></i>其他回報</span></div><div id="dailySvg"></div><div class="tip" id="tip"></div></div>
  <div class="grid two" style="margin-top:14px">
@@ -250,7 +250,7 @@ function livesTab(){
 function peopleTab(){
  let P=people();
  if(Q.church)P=P.filter(p=>p.church===Q.church);if(Q.role)P=P.filter(p=>p.role===Q.role);
- if(Q.goal)P=P.filter(p=>p.score>=E.GOAL||p.voucher);
+ if(Q.goal)P=P.filter(p=>p.score>=E.GOAL);
  if(Q.q){const q=E.norm(Q.q);P=P.filter(p=>E.norm(p.name+p.email).includes(q))}
  P.sort(Q.sort==="score"?(a,b)=>b.score-a.score:Q.sort==="church"?(a,b)=>E.CHURCH_LIST.indexOf(a.church)-E.CHURCH_LIST.indexOf(b.church):(a,b)=>a.name.localeCompare(b.name,"zh-Hant"));
  G=ghosts();
@@ -259,7 +259,7 @@ function peopleTab(){
  <select id="fs"><option value="score" ${Q.sort==="score"?"selected":""}>依分數</option><option value="church" ${Q.sort==="church"?"selected":""}>依教會</option><option value="name" ${Q.sort==="name"?"selected":""}>依本名</option></select>
  <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="fg" aria-label="只看達成 ${E.GOAL} 分" ${Q.goal?"checked":""}> 只看達成 ${E.GOAL} 分</label><span class="count">${P.length} 位${G.length?`＋${G.length} 位尚未註冊`:""}</span></div>
  ${P.length||G.length?`<div class="tbl"><table><thead><tr><th>本名</th><th>教會</th><th>身分</th><th>Email</th><th class="r">生命</th><th class="r">回報</th><th class="r">分數</th></tr></thead><tbody>
- ${P.map(p=>`<tr class="click" tabindex="0" data-person="${p.id}"><td>${esc(p.name)}${p.voucher?(p.score>=E.GOAL?'<span class="tag gray">🎁 已發禮券</span>':'<span class="tag dup">🎁 已發禮券・目前不到 50</span>'):p.score>=E.GOAL?'<span class="tag goal">🎁 達成・未發</span>':""}${p.dup?'<span class="tag dup">需確認</span>':""}</td><td>${esc(p.church)}</td><td>${roleTag(p.role)}</td><td>${esc(p.email)}</td><td class="r">${p.lives}</td><td class="r">${p.logs}</td><td class="r"><b>${p.score}</b>${p.open?`<div class="diff">含期初 ${p.open>0?"+":""}${p.open}</div>`:""}${p.adj-p.open?`<div class="diff">含調整 ${p.adj-p.open>0?"+":""}${p.adj-p.open}</div>`:""}</td></tr>`).join("")}
+ ${P.map(p=>`<tr class="click" tabindex="0" data-person="${p.id}"><td>${esc(p.name)}${p.score>=E.GOAL?'<span class="tag goal">🎁 達成</span>':""}${p.dup?'<span class="tag dup">需確認</span>':""}</td><td>${esc(p.church)}</td><td>${roleTag(p.role)}</td><td>${esc(p.email)}</td><td class="r">${p.lives}</td><td class="r">${p.logs}</td><td class="r"><b>${p.score}</b>${p.open?`<div class="diff">含期初 ${p.open>0?"+":""}${p.open}</div>`:""}${p.adj-p.open?`<div class="diff">含調整 ${p.adj-p.open>0?"+":""}${p.adj-p.open}</div>`:""}</td></tr>`).join("")}
  ${G.map(a=>`<tr class="ghost"><td>${esc(a.name)}<span class="tag gray">尚未註冊</span></td><td>${esc(a.church)}</td><td>${roleTag(a.role)}</td><td>—</td><td class="r">—</td><td class="r">—</td><td class="r"><b>${a.points}</b><div class="diff">期初分數，註冊後自動對上</div></td></tr>`).join("")}
  </tbody></table></div>`:`<div class="empty">沒有符合的參加者</div>`}`;
 }
@@ -280,7 +280,7 @@ function person(id,keep){
  $("#drawer").innerHTML=`<button class="x" data-close>✕</button><h3>${esc(u.name)} ${roleTag(u.role)}</h3>
  <div class="sub" style="margin:4px 0 10px">${esc(u.church)}・${esc(u.email)}${u.demo?"・示範資料":""}</div>
  <div class="filters"><span style="font-size:22px" class="n"><b>${E.totalOf(ST,u,SC)}</b> 分</span><span class="count"></span><button class="btn light" data-edituser="${id}">修改本名／教會／身分</button><button class="btn" data-adjust="${id}">＋ 加減分</button></div>
- ${E.totalOf(ST,u,SC)>=E.GOAL||u.voucher?`<div class="demo" style="background:#fff1c2">🎁 ${u.voucher?`禮券已發（${fmtTime(u.voucher)}）${E.totalOf(ST,u,SC)<E.GOAL?`<b style="color:var(--berry)">・⚠️ 目前只有 ${E.totalOf(ST,u,SC)} 分，不到 ${E.GOAL}</b>`:""}`:"已達成 "+E.GOAL+" 分，禮券還沒發"}<button data-voucher="${id}">${u.voucher?"取消標記":"標記已發禮券"}</button></div>`:""}
+ ${E.totalOf(ST,u,SC)>=E.GOAL?`<div class="demo" style="background:#fff1c2">🎁 已達成 ${E.GOAL} 分</div>`:""}
  ${adj.length?`<h2 style="font-size:16px">主辦調整與期初分數</h2><div class="tbl"><table><tbody>${adj.map(a=>`<tr class="${a.deleted?"deleted":""}"><td>${fmtTime(a.at)}</td><td>${esc(a.kind||"調整")}・${esc(a.reason)}${a.deleted?' <span class="tag gray">已撤回</span>':""}</td><td class="r">${a.points>0?"+":""}${a.points}</td><td>${a.deleted?"":`<button class="btn light small" data-rmadj="${a.id}">撤回</button>`}</td></tr>`).join("")}</tbody></table></div>`:""}
  <h2 style="font-size:16px">生命與紀錄（${lives.filter(l=>!l.deleted).length} 位）</h2>
  ${lives.length?"":`<div class="empty">還沒有登記生命</div>`}
@@ -389,8 +389,6 @@ document.addEventListener("click",async e=>{
  else if(b.id==="clearDemo"){dialog("清除示範資料？",`<p>會移除所有虛構的示範參加者、生命與紀錄。真正的資料不受影響。</p>`,"清除",async()=>{await db.clearDemo();toast("已清除示範資料")},true,"例如：活動正式開始")}
  else if(d.resolve){const g=dupGroups().find(x=>x[0]===d.resolve),U=E.byId(ST.users);
   dialog("確認這筆重複認領沒問題？",`<p><b>${esc(g[1][0].name)}・${esc(g[1][0].school)}</b><br>${g[1].map(l=>esc(U[l.owner].name)+"（"+esc(U[l.owner].church)+"）").join("、")}</p><p class="diff">分數維持不變，這一列會從待確認移除。之後如果又有人登記同一位，會再出現。</p>`,"確認沒問題",async r=>{const res=await db.adminResolveDup(g[0],dupIds(g[1]),r);if(!res.error)toast("已確認");return res},false,"例如：天民 ST 陳美玲確認是兩位不同的人")}
- else if(d.voucher){const u=ST.users.find(y=>y.id===d.voucher),give=!u.voucher;
-  dialog(give?`${esc(u.name)} 的禮券已經發了？`:`取消「${esc(u.name)} 已發禮券」？`,"",give?"標記已發":"取消標記",async r=>{const res=await db.adminVoucher(u.id,give,r);if(!res.error)toast(give?"已標記發禮券":"已取消標記");return res},!give,give?"例如：12/27 聖誕晚會當面給":"例如：按錯了")}
  else if(d.goalcard!==undefined){TAB="people";Q={church:"",role:"",q:"",sort:"score",goal:true};render()}
  else if(d.rmlog){const x=SC.find(y=>y.id===d.rmlog),u=ST.users.find(y=>y.id===x.user),l=ST.lives.find(y=>y.id===x.life);
   dialog("刪除這筆紀錄？",`<p>${esc(u.name)}・${esc(l.name)}<br>${E.recLabel(u.role,x)}・${E.dayLabel(x.date)}・+${x.p}</p><p class="diff">之後可以在同一個地方復原。</p>`,"確定刪除",async r=>{const res=await db.adminRemoveLog(x.id,r);if(!res.error)toast("已刪除，分數已重算");return res},true,"例如：重複認領，教會確認是同一位")}
