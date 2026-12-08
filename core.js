@@ -158,7 +158,8 @@
     if (a.once && mine.some((x) => x.act === d.act)) return "這一項已經回報過了";
     if (mine.some((x) => x.act === d.act && x.date === d.date && (x.cat || "") === (d.cat || ""))) return "同一天的同一件事已經回報過了";
     const off = o.admin ? [] : st.logs.filter((x) => x.deleted && x.del_by === "admin" && x.life === life.id && x.act === d.act);
-    if (off.some((x) => a.once || (x.date === d.date && (x.cat || "") === (d.act === "event" ? d.cat || "" : "")))) return "這筆經主辦確認後不列入計分，有問題可以問教會的 ST";
+    /* 只擋「同一天同一件事」＝被主辦確認不算的那一筆；之後真的做到了，換日期可以再報 */
+    if (off.some((x) => x.date === d.date && (x.cat || "") === (d.act === "event" ? d.cat || "" : ""))) return "這天的這筆經主辦確認後不列入計分。如果是之後才做到，請選實際做到的那一天";
     if (d.act === "event" && d.cat === "worship" && mine.some((x) => x.act === "firstWorship" && x.date === d.date)) return "這天已經回報「第一次參加禮拜」，同一場禮拜不用再報一次";
     if (d.act === "firstWorship" && mine.some((x) => x.act === "event" && x.cat === "worship" && x.date === d.date)) return "這天已經把主日禮拜報成活動了，要改成「第一次參加禮拜」請先刪掉那筆";
     return "";
