@@ -138,7 +138,9 @@
       if (!u || !reason) return ok({ error: "請寫修改原因" });
       if (patch.email && s.users.some((y) => y.id !== id && y.email === patch.email)) return ok({ error: "這個 Email 已經有人用了" });
       { const k = E.personKey({ ...u, ...patch }); const twin = s.users.find((y) => y.id !== id && E.personKey(y) === k); if (twin) return ok({ error: `已經有一位 ${twin.name}（${twin.church}・${twin.role}，${twin.email}）。同教會同身分不能同名，請在名字後面加註區別，例如「王小華（大）」` }); }
-      const before = clone(u); Object.assign(u, patch); audit(s, boss(), "修改參加者", "user", before, clone(u), reason); save(s);
+      const before = clone(u), oldKey = E.personKey(u); Object.assign(u, patch);
+      { const nk = E.personKey(u); if (nk !== oldKey) for (const a of s.adjusts || []) if (a.key === oldKey) Object.assign(a, { key: nk, church: u.church, role: u.role, name: u.name }); }
+      audit(s, boss(), "修改參加者", "user", before, clone(u), reason); save(s);
       return ok({});
     },
     /* 加減分或期初分數。p = {church, role, name} */
