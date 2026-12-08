@@ -131,6 +131,9 @@
     return { warn: other ? `已經有另一位 ${u.role} 登記了「${name}・${school}」。分數照算，主辦之後會再向教會確認是不是同一位。` : "" };
   }
 
+  /* 還沒存進去的新生命（登記時先拿來試算、檢查第一件事） */
+  const draftLife = (u, d) => ({ id: "__new", owner: u.id, name: String(d.name || "").trim(), school: String(d.school || "").trim(), src: u.role === "SS" ? "SS帶來" : d.src, at: Infinity });
+
   /* 送出回報前檢查。回傳錯誤文字，空字串代表可以送出 */
   function checkLog(st, u, d) {
     if (closed()) return "回報已在 1/15 截止";
@@ -178,7 +181,7 @@
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const api = { START, END, ENTRY_END, GOAL, CHURCHES, CHURCH_LIST, regionOf, CATS, catOf, ACTS, actOf, actsFor, norm, lifeKey, personKey, okEmail, setClock, iso, today, addDays, dayLabel, lastDay, closed, byId, liveLives, dupMap, score, adjustsOf, totalOf, checkLife, checkLog, preview, together, recLabel, esc };
+  const api = { START, END, ENTRY_END, GOAL, CHURCHES, CHURCH_LIST, regionOf, CATS, catOf, ACTS, actOf, actsFor, norm, lifeKey, personKey, okEmail, setClock, iso, today, addDays, dayLabel, lastDay, closed, byId, liveLives, dupMap, score, adjustsOf, totalOf, checkLife, draftLife, checkLog, preview, together, recLabel, esc };
   g.E = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

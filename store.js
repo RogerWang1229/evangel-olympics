@@ -95,6 +95,19 @@
       s.logs.push(x); audit(s, who(u), "回報", "log", null, x); save(s);
       return ok({ log: clone(x), ...pv });
     },
+    /* 登記生命＋第一件事，一次送出 */
+    addLifeLog(u, d, g) {
+      const s = load(), c = E.checkLife(s, u, d);
+      if (c.error) return ok(c);
+      const l = { ...E.draftLife(u, d), id: uid(), at: Date.now() };
+      const s2 = { ...s, lives: [...s.lives, l] }, lg = { ...g, life: l.id }, error = E.checkLog(s2, u, lg);
+      if (error) return ok({ error });
+      const pv = E.preview(s2, u, lg);
+      const x = { id: uid(), user: u.id, life: l.id, act: g.act, cat: g.act === "event" ? g.cat : "", date: g.date, at: Date.now() };
+      s.lives.push(l); audit(s, who(u), "新增生命", "life", null, clone(l));
+      s.logs.push(x); audit(s, who(u), "回報", "log", null, x); save(s);
+      return ok({ life: clone(l), log: clone(x), ...pv });
+    },
     removeLog(u, id) {
       const s = load(), x = s.logs.find((y) => y.id === id && y.user === u.id && !y.deleted);
       if (!x) return ok({ error: "找不到這筆紀錄" });

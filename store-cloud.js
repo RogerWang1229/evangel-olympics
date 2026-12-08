@@ -64,6 +64,17 @@
       const r = await rpc("ev_add_log", { ...auth(), p_life: d.life, p_act: d.act, p_cat: d.cat || "", p_date: d.date });
       return r.error ? r : { log: r.log, ...pv };
     },
+    /* 登記生命＋第一件事，一次送出 */
+    async addLifeLog(u, d, g) {
+      const s = await state(), c = E.checkLife(s, u, d);
+      if (c.error) return c;
+      const name = d.name.trim(), school = d.school.trim(), draft = E.draftLife(u, { ...d, name, school });
+      const s2 = { ...s, lives: [...s.lives, draft] }, lg = { ...g, life: draft.id }, error = E.checkLog(s2, u, lg);
+      if (error) return { error };
+      const pv = E.preview(s2, u, lg);
+      const r = await rpc("ev_add_life_log", { ...auth(), p_name: name, p_school: school, p_key: E.lifeKey({ name, school }), p_src: draft.src, p_act: g.act, p_cat: g.cat || "", p_date: g.date });
+      return r.error ? r : { life: r.life, log: r.log, ...pv };
+    },
     async removeLog(u, id) { return done(await rpc("ev_remove_log", { ...auth(), p_id: id })); },
     async removeLife(u, id) { return done(await rpc("ev_remove_life", { ...auth(), p_id: id })); },
 

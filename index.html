@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="town.css?v=8">
+<link rel="stylesheet" href="town.css?v=10">
 </head>
 <body>
 <div class="phone" id="phone">
@@ -21,17 +21,19 @@
  <div class="toast" id="toast" role="status" aria-live="polite"></div>
  <div class="modal" id="modal" role="alertdialog" aria-modal="true"></div>
 </div>
-<script src="core.js?v=7"></script>
-<script src="config.js?v=7"></script>
-<script src="store.js?v=7"></script>
-<script src="store-cloud.js?v=7"></script>
+<script src="core.js?v=10"></script>
+<script src="config.js?v=10"></script>
+<script src="store.js?v=10"></script>
+<script src="store-cloud.js?v=10"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST=null,ME=null,SC=[];
 async function refresh(){ST=await db.state();SC=E.score(ST);if(ME)ME=ST.users.find(u=>u.id===ME.id)||ME}
 const mine=()=>E.liveLives(ST).filter(l=>l.owner===ME.id).sort((a,b)=>a.at-b.at);
 const logsOf=id=>SC.filter(x=>x.life===id);
-const lifeOf=id=>ST.lives.find(l=>l.id===id);
+const lifeOf=id=>id==="__new"&&F.draft?F.draft:ST.lives.find(l=>l.id===id);
+/* 正在登記的新生命還沒存進去，試算時先把它放進去 */
+const S=()=>F.life==="__new"&&F.draft?{...ST,lives:[...ST.lives,F.draft]}:ST;
 const myScore=()=>E.totalOf(ST,ME,SC);
 const acts=()=>E.ACTS[ME.role];
 const refDay=()=>E.today()<=E.END?E.today():E.END;
@@ -147,10 +149,10 @@ window.addEventListener("popstate",()=>{if(!PUSHED)return;PUSHED=false;
  if($("#sheet").classList.contains("open"))$("#sheet").classList.remove("open"),$("#shade").classList.remove("open")});
 function open(html,dir){pushBack();$("#sheet").innerHTML=`<div class="grab"></div><div class="step ${dir==="back"?"fromL":""}">${html}</div>`;$("#sheet").classList.add("open");$("#shade").classList.add("open");$("#sheet").scrollTop=0}
 function close(){$("#sheet").classList.remove("open");$("#shade").classList.remove("open");popBack()}
-const pv=(o)=>E.preview(ST,ME,{life:F.life,date:refDay(),...o});
+const pv=(o)=>E.preview(S(),ME,{life:F.life,date:refDay(),...o});
 
 function stepAct(dir){
- const l=lifeOf(F.life),logs=logsOf(l.id),closed=E.closed();
+ const l=lifeOf(F.life),logs=logsOf(l.id),closed=E.closed(),isNew=F.life==="__new";
  const list=E.actsFor(ME.role,l.src).map(a=>{
   const done=a.once&&logs.some(x=>x.act===a.k);
   let tag;
@@ -158,11 +160,11 @@ function stepAct(dir){
   else if(a.k==="event"){const g=pv({act:"event",cat:"other"}).gain,x=pv({act:"event",cat:"xmas"}).gain;tag=x>g?`+${g}・聖誕 +${x}`:"+"+g}
   else tag="+"+pv({act:a.k}).gain;
   return `<button class="act" data-act="${a.k}" ${done||closed?"disabled":""}><span class="e">${a.e}</span>${a.t}<span class="p">${tag}</span></button>`}).join("");
- open(`<h4>${esc(l.name)}${ME.role==="ST"&&l.src==="SS帶來"?'<span class="tag" style="background:#3b5bab22;color:#3b5bab">SS 帶來</span>':""}</h4><div class="sub">${esc(l.school)}・${closed?"回報已截止":"這次做了什麼？"}</div>
+ open(`${isNew?`<button class="back" data-back="new">← 上一步</button>`:""}<h4>${esc(l.name)}${ME.role==="ST"&&l.src==="SS帶來"?'<span class="tag" style="background:#3b5bab22;color:#3b5bab">SS 帶來</span>':""}</h4><div class="sub">${esc(l.school)}・${closed?"回報已截止":isNew?"和他一起做了什麼？選一件，小屋就會蓋好":"這次做了什麼？"}</div>
  ${list}
  ${logs.length?`<div class="recs"><div class="sub" style="margin:18px 0 6px">已回報的紀錄${closed?"":"・填錯可以刪掉"}</div>
  ${[...logs].reverse().map(x=>`<div class="rec" id="rec-${x.id}"><span>${E.dayLabel(x.date)}　${recName(x)}${x.p===0&&x.note?`<br><small class="note">${esc(x.note)}</small>`:""}</span><b class="n">+${x.p}</b>${closed?"":`<button class="del" data-del="${x.id}" aria-label="刪除 ${E.dayLabel(x.date)} ${esc(recName(x).replace(/<[^>]*>/g,""))}">刪除</button>`}</div>`).join("")}</div>`:""}
- ${closed?"":`<button class="rmHouse" data-rm>拆掉這棟小屋（刪除這位生命）</button>`}`,dir);
+ ${closed||isNew?"":`<button class="rmHouse" data-rm>拆掉這棟小屋（刪除這位生命）</button>`}`,dir);
 }
 function stepCat(dir){
  const l=lifeOf(F.life),xg=pv({act:"event",cat:"xmas"}),og=pv({act:"event",cat:"other"}).gain,firstX=!logsOf(l.id).some(x=>x.cat==="xmas");
@@ -181,24 +183,24 @@ function stepDate(dir){
  <div class="chips">${canToday?`<button data-date="today" class="${F.dmode==="today"?"on":""}">今天 ${E.dayLabel(T)}</button>`:""}${canYest?`<button data-date="yest" class="${F.dmode==="yest"?"on":""}">昨天 ${E.dayLabel(Y)}</button>`:""}${canSun?`<button data-date="sun" class="${F.dmode==="sun"?"on":""}">主日 ${E.dayLabel(SUN)}</button>`:""}<button data-date="other" class="${F.dmode==="other"?"on":""}">其他日期</button></div>
  ${F.dmode==="other"?`<label class="field"><span>選 ${E.dayLabel(E.START)} 到 ${E.dayLabel(E.lastDay())} 之間</span><input id="dt" type="date" min="${E.START}" max="${E.lastDay()}" value="${F.dmode==="other"&&F.date?F.date:""}"></label>`:""}
  <div class="summary" id="sum"></div><div class="hint" id="sh"></div>
- <button class="go" id="send">送出，點亮小屋 ✨</button>`,dir);
+ <button class="go" id="send">${F.life==="__new"?"送出，蓋好小屋 ✨":"送出，點亮小屋 ✨"}</button>`,dir);
  summary();
 }
 function summary(){
  const l=lifeOf(F.life),a=E.actOf(ME.role,F.act),c=F.act==="event"?E.catOf(F.cat):null,d={life:F.life,act:F.act,cat:F.cat,date:F.date};
- const err=E.checkLog(ST,ME,d);
+ const err=E.checkLog(S(),ME,d);
  let html=`${esc(l.name)}・${a.e} ${a.t}${c?`<br>${c[1]} ${c[2]}`:""}${F.date?`<br>${E.dayLabel(F.date)}`:""}`;
  if(!err&&(F.cat==="worship"||F.act==="firstWorship")&&F.date&&new Date(F.date+"T12:00:00").getDay()!==0)html+=`<div class="zero">提醒：${E.dayLabel(F.date)} 不是星期日，確定是主日禮拜嗎？</div>`;
- if(!err){const p=E.preview(ST,ME,d);html+=p.gain?`<br>這筆可以得 <b class="n">+${p.gain}</b> 分${p.note?`<div class="note">${esc(p.note)}</div>`:""}`:`<br><b>總分不變</b>，但一樣會記下來${p.note?`<div class="note">${esc(p.note)}</div>`:""}`}
+ if(!err){const p=E.preview(S(),ME,d);html+=p.gain?`<br>這筆可以得 <b class="n">+${p.gain}</b> 分${p.note?`<div class="note">${esc(p.note)}</div>`:""}`:`<br><b>總分不變</b>，但一樣會記下來${p.note?`<div class="note">${esc(p.note)}</div>`:""}`}
  $("#sum").innerHTML=html;$("#sh").textContent=err&&F.date?err:"";$("#send").disabled=!!err;
 }
 function stepNew(warn){
- open(`<h4>邀請到新的生命 🎉</h4><div class="sub">先記下他是誰，之後點小屋就能回報</div>
+ open(`<h4>邀請到新的生命 🎉</h4><div class="sub">先記下他是誰，下一步選你們一起做了什麼</div>
  <label class="field"><span>名字或暱稱</span><input id="ln" placeholder="例如：小安" value="${esc(F.name||"")}" maxlength="20"></label>
  <label class="field"><span>學校或認識的地方</span><input id="ls" placeholder="請填完整校名，例如：建國高中" value="${esc(F.school||"")}" maxlength="30"></label>
  ${ME.role==="ST"?`<div class="field"><span>怎麼認識的？</span><div class="seg"><button data-src="外部" class="${F.src==="外部"?"on":""}">我自己接觸的</button><button data-src="SS帶來" class="${F.src==="SS帶來"?"on":""}">SS 帶來的</button></div></div>`:""}
  ${warn?`<div class="warnBox">🔔 ${esc(warn)}</div>`:""}
- <div class="hint" id="nh"></div><button class="go" id="mk">${warn?"知道了，照樣蓋小屋 🏠":"蓋一棟小屋 🏠"}</button>`);
+ <div class="hint" id="nh"></div><button class="go" id="mk">${warn?"知道了，下一步 →":"下一步 →"}</button>`);
  if(!warn)setTimeout(()=>$("#ln")?.focus(),450);
 }
 function stepAcct(){
@@ -333,21 +335,32 @@ document.addEventListener("click",async e=>{
  else if(d.life!==undefined){F={life:d.life};stepAct()}
  else if(d.act){F.act=d.act;F.cat="";F.dmode="";F.otherSet=false;d.act==="event"?stepCat():stepDate()}
  else if(d.cat){F.cat=d.cat;F.dmode="";F.otherSet=false;stepDate()}
- else if(d.back){d.back==="act"?stepAct("back"):stepCat("back")}
+ else if(d.back){d.back==="new"?stepNew(F.warned?F.warnText:""):d.back==="act"?stepAct("back"):stepCat("back")}
  else if(d.date){F.dmode=d.date;F.otherSet=false;stepDate()}
  else if(b.id==="send"){
-  const l=lifeOf(F.life),first=!wentToChurch(l.id),from=myScore(),x=sleighX(),f={...F};
-  busy=true;const r=await db.addLog(ME,{life:f.life,act:f.act,cat:f.cat,date:f.date});busy=false;
+  let l=lifeOf(F.life);const isNew=F.life==="__new",first=isNew||!wentToChurch(l.id),from=myScore(),x=sleighX(),f={...F};
+  busy=true;const r=isNew?await db.addLifeLog(ME,{name:f.name,school:f.school,src:f.src},{act:f.act,cat:f.cat,date:f.date}):await db.addLog(ME,{life:f.life,act:f.act,cat:f.cat,date:f.date});busy=false;
   if(r.error){$("#sh").textContent=r.error;return}
-  await refresh();close();
+  await refresh();close();if(isNew)l=r.life;
   const isChurch=(f.act==="event"||f.act==="firstWorship")&&first;
-  const finish=()=>{home(null,x);count(from,myScore());maybeGoal(from);const [hx,hy]=houseXY(l.id);setTimeout(()=>{burst(hx,hy);plus(hx-16,hy-40,"+"+r.gain);chime()},250);
-   toast(r.gain?`✅ ${esc(l.name)}　+${r.gain} 分`:`📝 已記下：${esc(l.name)}・${recName(f)}`)};
+  const finish=()=>{home(isNew?l.id:null,x);if(isNew)$("#home").scrollTop=0;count(from,myScore());maybeGoal(from);const [hx,hy]=houseXY(l.id);setTimeout(()=>{burst(hx,hy);plus(hx-16,hy-40,"+"+r.gain);chime()},isNew?650:250);
+   toast(isNew?`🏠 ${esc(l.name)} 的小屋蓋好了${r.gain?`　+${r.gain} 分`:""}`:r.gain?`✅ ${esc(l.name)}　+${r.gain} 分`:`📝 已記下：${esc(l.name)}・${recName(f)}`)};
   if(isChurch)setTimeout(()=>scene(l.name,r.gain,f.cat==="xmas"?"🎄 第一次參加聖誕活動":f.act==="firstWorship"?"第一次參加禮拜":"一起走進教會的路，又近了一步",finish,f.cat==="xmas"),300);
   else setTimeout(finish,250);
  }
  else if(d.del!==undefined){
   const l=lifeOf(F.life),x=SC.find(y=>y.id===d.del);
+  /* 刪最後一筆＝小屋也一起拆，不留空的小屋 */
+  if(logsOf(l.id).length===1){
+   const pts=myScore()-E.totalOf({...ST,lives:ST.lives.map(y=>y.id===l.id?{...y,deleted:true}:y)},ME);
+   ask("刪除這筆紀錄？",`${esc(l.name)}・${recName(x)}<br>${E.dayLabel(x.date)}${pts?`・總分 <b>−${pts} 分</b>`:""}<br><span style="font-size:13px">這是 ${esc(l.name)} 唯一的紀錄，刪掉的話小屋也會一起拆掉。</span>`,"刪除並拆掉小屋",async()=>{
+    close();const from=myScore(),sx=sleighX(),g=document.querySelector(`.house[data-h="${l.id}"]`);if(g)g.classList.add("sink");
+    const r=await db.removeLife(ME,l.id);if(r.error)return toast("⚠️ "+esc(r.error));
+    await refresh();
+    setTimeout(()=>{home(null,sx);count(from,myScore());toast(`🗑 已刪除：${esc(l.name)}`)},650);
+   });
+   return;
+  }
   const loss=myScore()-E.totalOf({...ST,logs:ST.logs.map(y=>y.id===x.id?{...y,deleted:true}:y)},ME);
   ask("刪除這筆紀錄？",`${esc(l.name)}・${recName(x)}<br>${E.dayLabel(x.date)}・${loss?`總分 <b>${loss>0?"−":"+"}${Math.abs(loss)} 分</b>`:"<b>總分不變</b>"}<br><span style="font-size:13px">${loss!==x.p&&loss?`這筆記 +${x.p}，刪掉後其他紀錄會依日期重算，所以總分實際${loss>=0?"少":"多"} ${Math.abs(loss)} 分`:"刪除後會依日期重新計算分數"}</span>`,"確定刪除",async()=>{
    const from=myScore(),sx=sleighX();$("#rec-"+x.id)?.classList.add("gone");
@@ -362,12 +375,9 @@ document.addEventListener("click",async e=>{
   F.name=$("#ln").value.trim();F.school=$("#ls").value.trim();
   const c=E.checkLife(ST,ME,F);
   if(c.error){$("#nh").textContent=c.error;return}
-  if(c.warn&&!F.warned){F.warned=true;stepNew(c.warn);return}
-  busy=true;const r=await db.addLife(ME,F);busy=false;
-  if(r.error){$("#nh").textContent=r.error;return}
-  await refresh();close();const x=sleighX(),n=r.life.name;
-  setTimeout(()=>{home(r.life.id,x);$("#home").scrollTop=0;const [hx,hy]=houseXY(r.life.id);setTimeout(()=>burst(hx,hy,["#fff","#ffd35a","#bfe0ff"]),600);
-   toast(`🏠 ${esc(n)} 的小屋蓋好了！點它就能回報`)},300);
+  if(c.warn&&!F.warned){F.warned=true;F.warnText=c.warn;stepNew(c.warn);return}
+  /* 還不存，先選第一件事；送出時生命和紀錄一起存 */
+  F.draft=E.draftLife(ME,F);F.life="__new";F.act="";stepAct();
  }
 });
 /* 開始改欄位，舊的錯誤提示就收起來 */
