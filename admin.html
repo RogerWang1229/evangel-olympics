@@ -118,10 +118,10 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{white-space:nowrap;flex:none
 <main id="main"></main>
 <div class="shade" id="shade"></div><div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="參加者詳細資料"></div>
 <div class="dialog" id="dialog" role="dialog" aria-modal="true"></div><div class="toast" id="toast"></div><button class="stale" id="stale">🔄 有新資料，點這裡更新</button>
-<script src="core.js?v=16"></script>
-<script src="config.js?v=16"></script>
-<script src="store.js?v=16"></script>
-<script src="store-cloud.js?v=16"></script>
+<script src="core.js?v=17"></script>
+<script src="config.js?v=17"></script>
+<script src="store.js?v=17"></script>
+<script src="store-cloud.js?v=17"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST,SC,TAB="overview",OPEN=null,Q={church:"",role:"",q:"",sort:"score"};
@@ -150,7 +150,7 @@ function people(){
 const dupIds=v=>v.map(l=>l.id).sort().join(",");
 function dupGroups(){
  const R=ST.resolved||{},has=new Set(SC.map(x=>x.life));
- return Object.entries(E.dupMap(ST)).map(([k,v])=>[k,v.filter(l=>has.has(l.id))]).filter(([k,v])=>v.length>1&&R[k]?.note!==dupIds(v));
+ return Object.entries(E.dupMap(ST)).map(([k,v])=>[k,v.filter(l=>has.has(l.id))]).filter(([k,v])=>v.length>1&&R[k]?.note!==dupIds(v)&&Object.values(overlaps(v)).includes("extra"));
 }
 const dupLives=()=>dupGroups().map(g=>g[1]);
 function byChurch(P){
@@ -165,7 +165,7 @@ function byChurch(P){
 
 /* ---------- 版面 ---------- */
 function nav(){
- const d=dupLives().length;
+ const d=dupGroups().length+srcGroups().length;
  const T=[["overview","總覽"],["people","參加者"],["lives","生命"],["follow","待確認"+(d?`<span class="badge">${d}</span>`:"")],["trash","最近刪除"],["audit","異動紀錄"]];
  $("#nav").innerHTML=T.map(([k,t])=>`<button data-tab="${k}" class="${TAB===k?"on":""}">${t}</button>`).join("");
 }
@@ -303,14 +303,34 @@ let DRAWF=null;
 function closeDrawer(){const was=OPEN;OPEN=null;$("#drawer").classList.remove("on");$("#shade").classList.remove("on");if(was&&DRAWF?.isConnected)DRAWF.focus();else if(was&&DRAWF?.dataset?.person)document.querySelector(`[data-person="${DRAWF.dataset.person}"]`)?.focus()}
 
 /* 待確認：重複認領 */
+/* 來源不一致：ST 登記成「自己接觸」，但也有 SS 登記了同一位（兩邊都有回報） */
+function srcGroups(){
+ const R=ST.resolved||{},U=E.byId(ST.users),has=new Set(SC.map(x=>x.life)),m={};
+ for(const l of E.liveLives(ST)){const u=U[l.owner];if(!u||!has.has(l.id))continue;const g=(m[E.lifeKey(l)]||={ss:[],st:[]});if(u.role==="SS")g.ss.push(l);else if(l.src==="外部")g.st.push(l)}
+ return Object.entries(m).filter(([k,g])=>g.ss.length&&g.st.length).map(([k,g])=>["src|"+k,[...g.ss,...g.st],g]).filter(([k,ls])=>R[k]?.note!==dupIds(ls));
+}
+/* 同一位生命被同身分兩人報：每位生命只算一次的項目、或同一天同一件事 → 只能一人拿。先做到的保留，其他標「重複」 */
+function overlaps(ls){
+ const U=E.byId(ST.users),G={},mark={};
+ for(const l of ls)for(const x of SC.filter(y=>y.life===l.id)){const a=E.actOf(U[l.owner].role,x.act);
+  const k=a&&a.once?"o|"+x.act:"d|"+x.act+"|"+x.date+"|"+(x.cat||"");(G[k]||=[]).push(x)}
+ for(const g of Object.values(G)){if(new Set(g.map(x=>x.life)).size<2)continue;g.sort((a,b)=>a.date.localeCompare(b.date)||a.at-b.at);g.forEach((x,i)=>mark[x.id]=i?"extra":"keep")}
+ return mark;
+}
+const chip=(u,x,m)=>`<span class="tag ${m==="extra"?"dup":m==="keep"?"goal":"gray"}" style="margin:0 4px 4px 0">${E.recLabel(u.role,x)} ${+x.date.slice(5,7)}/${+x.date.slice(8)} +${x.p}${m==="extra"?"・重複":m==="keep"?"・先做到":""}</span>${m==="extra"?`<button class="btn red small" style="margin:0 8px 4px 0" data-rmlog="${x.id}">刪掉這筆</button>`:""}`;
 function follow(){
- const D=dupGroups(),U=E.byId(ST.users);
- return `<h2>重複認領</h2><div class="sub">同一身分有兩人以上登記了同名同校的生命，而且都有回報。分數都先照算。確認後：<br>・不是同一個人，或兩人都合理 → 按「確認沒問題」<br>・其中一筆是重複的 → 點名字進去刪掉那筆紀錄（這一列就會消失）</div>
- ${D.length?`<div class="tbl"><table><thead><tr><th>生命</th><th>身分</th><th>登記的人（這位生命給他的分數）</th><th></th></tr></thead><tbody>
- ${D.map(([k,ls])=>{const u0=U[ls[0].owner];
-  return `<tr><td><b>${esc(ls[0].name)}</b>・${esc(ls[0].school)}</td><td>${roleTag(u0.role)}</td><td>${ls.map(l=>{const u=U[l.owner],n=SC.filter(x=>x.life===l.id).reduce((s,x)=>s+x.p,0);return `<a href="#" data-person="${u.id}">${esc(u.name)}</a>（${esc(u.church)}，${n} 分）`}).join("<br>")}</td>
-  <td><button class="btn light small" data-resolve="${esc(k)}">確認沒問題</button></td></tr>`}).join("")}
- </tbody></table></div>`:`<div class="empty">🎉 目前沒有需要確認的重複認領</div>`}`;
+ const D=dupGroups(),S=srcGroups(),U=E.byId(ST.users);
+ const others=(ls,role)=>{const k=E.lifeKey(ls[0]);return E.liveLives(ST).filter(l=>E.lifeKey(l)===k&&U[l.owner]&&U[l.owner].role!==role).map(l=>`${U[l.owner].role} <a href="#" data-person="${l.owner}">${esc(U[l.owner].name)}</a>（${esc(U[l.owner].church)}・${l.src==="外部"?"自己接觸":"SS 帶來"}）`)};
+ return `<h2>重複認領</h2><div class="sub">同一身分有兩人以上登記了同名同校的生命，而且都有回報。不同身分（SS 帶來給 ST）是正常的，不會出現在這裡。<br>
+ ・<b>是不同的人</b>（例如同校剛好同名）→ 按「是不同的人」<br>
+ ・<b>是同一位</b> → 每一項只能一人拿。紅色「重複」是後做到的，按「刪掉這筆」；橘色「先做到」的保留。重複的都處理完，這一列就會消失。</div>
+ ${D.length?D.map(([k,ls])=>{const role=U[ls[0].owner].role,mk=overlaps(ls),n=Object.values(mk).filter(v=>v==="extra").length,o=others(ls,role);
+  return `<div class="card" style="margin-bottom:12px"><div class="filters" style="margin-bottom:8px"><b style="font-size:16px">${esc(ls[0].name)}・${esc(ls[0].school)}</b>${roleTag(role)}<span class="count">${n?`<span style="color:var(--berry)">${n} 筆重複算分</span>`:"沒有重複算分的項目"}</span><button class="btn light small" data-resolve="${esc(k)}">是不同的人</button></div>
+  ${ls.map(l=>{const u=U[l.owner],rows=SC.filter(x=>x.life===l.id);return `<div style="display:grid;grid-template-columns:150px 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--line)"><div><a href="#" data-person="${u.id}">${esc(u.name)}</a><div class="diff">${esc(u.church)}・共 ${rows.reduce((s,x)=>s+x.p,0)} 分</div></div><div>${rows.map(x=>chip(u,x,mk[x.id])).join("")}</div></div>`}).join("")}
+  ${o.length?`<div class="diff" style="border-top:1px solid var(--line);padding-top:8px">↳ 另一身分也登記了：${o.join("、")}（可以問他們是不是同一位）</div>`:""}</div>`}).join(""):`<div class="empty">🎉 目前沒有重複認領</div>`}
+ <h2>來源不一致</h2><div class="sub">ST 登記成「自己接觸」，但也有 SS 登記了同一位。可能是 ST 選錯了（應該是「SS 帶來」），也可能兩邊都對。請聯絡本人確認；需要的話刪掉 ST 那邊的紀錄或用加減分調整。<br>系統只會在後登記的人登記時提醒他一次，所以要由主辦聯絡。</div>
+ ${S.length?S.map(([k,ls,g])=>`<div class="card" style="margin-bottom:12px"><div class="filters" style="margin-bottom:8px"><b style="font-size:16px">${esc(ls[0].name)}・${esc(ls[0].school)}</b><span class="count"></span><button class="btn light small" data-resolve="${esc(k)}">確認沒問題</button></div>
+  ${ls.map(l=>{const u=U[l.owner],rows=SC.filter(x=>x.life===l.id);return `<div style="display:grid;grid-template-columns:150px 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--line)"><div>${roleTag(u.role)} <a href="#" data-person="${u.id}">${esc(u.name)}</a><div class="diff">${esc(u.church)}・${u.role==="ST"?"自己接觸":"SS 帶來"}・${rows.reduce((s,x)=>s+x.p,0)} 分</div></div><div>${rows.map(x=>chip(u,x,"")).join("")}</div></div>`}).join("")}</div>`).join(""):`<div class="empty">🎉 目前沒有來源不一致</div>`}`;
 }
 
 /* 最近刪除：一個搜尋框（參加者或生命的名字），最新的在上面 */
@@ -375,8 +395,8 @@ document.addEventListener("click",async e=>{
  else if(d.submit!==undefined){const ri=$("#reason"),reason=ri?ri.value.trim():"",pe=PRE&&PRE();if(pe){$("#derr").textContent=pe;return}if(ri&&!reason){$("#derr").textContent="請寫原因";ri.focus();return}
   b.disabled=true;const r=await onSubmit(reason);b.disabled=false;if(r&&r.error){$("#derr").textContent=r.error;return}shut();await render()}
  else if(b.id==="clearDemo"){dialog("清除示範資料？",`<p>會移除所有虛構的示範參加者、生命與紀錄。真正的資料不受影響。</p>`,"清除",async()=>{await db.clearDemo();toast("已清除示範資料")},true)}
- else if(d.resolve){const g=dupGroups().find(x=>x[0]===d.resolve),U=E.byId(ST.users);
-  dialog("確認這筆重複認領沒問題？",`<p><b>${esc(g[1][0].name)}・${esc(g[1][0].school)}</b><br>${g[1].map(l=>esc(U[l.owner].name)+"（"+esc(U[l.owner].church)+"）").join("、")}</p><p class="diff">分數維持不變，這一列會從待確認移除。之後如果又有人登記同一位，會再出現。</p>`,"確認沒問題",async r=>{const res=await db.adminResolveDup(g[0],dupIds(g[1]),r);if(!res.error)toast("已確認");return res},false)}
+ else if(d.resolve){const src=d.resolve.startsWith("src|"),g=(src?srcGroups():dupGroups()).find(x=>x[0]===d.resolve),U=E.byId(ST.users);
+  dialog(src?"確認兩邊都對？":"確認是不同的人？",`<p><b>${esc(g[1][0].name)}・${esc(g[1][0].school)}</b><br>${g[1].map(l=>esc(U[l.owner].name)+"（"+esc(U[l.owner].church)+"・"+U[l.owner].role+"）").join("、")}</p><p class="diff">${src?"分數維持不變":"兩人的分數都照算"}，這一項會從待確認移除。之後如果又有人登記同一位，會再出現。</p>`,src?"確認沒問題":"是不同的人",async r=>{const res=await db.adminResolveDup(g[0],dupIds(g[1]),r);if(!res.error)toast("已確認");return res},false)}
  else if(d.goalcard!==undefined){TAB="people";Q={church:"",role:"",q:"",sort:"score",goal:true};render()}
  else if(d.rmlog){const x=SC.find(y=>y.id===d.rmlog),u=ST.users.find(y=>y.id===x.user),l=ST.lives.find(y=>y.id===x.life);
   dialog("刪除這筆紀錄？",`<p>${esc(u.name)}・${esc(l.name)}<br>${E.recLabel(u.role,x)}・${E.dayLabel(x.date)}・+${x.p}</p><p class="diff" style="margin-top:8px">・${esc(u.name)} 會看到這筆變灰，標示「經主辦確認後不列入計分，有問題可以問教會的 ST」。<br>・生命和其他紀錄都留著。刪錯了可以到「最近刪除」復原。<br>・如果只是本人填錯，建議先請教會的 ST 聯絡他自己刪，比較不會覺得被刪。</p>`,"確定刪除",async()=>{const res=await db.adminRemoveLog(x.id,"");if(!res.error)toast("已刪除，分數已重算");return res},true)}

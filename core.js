@@ -134,7 +134,9 @@
     if (liveLives(st).some((l) => l.owner === u.id && lifeKey(l) === k)) return { error: "這位生命已經在你的小鎮了" };
     const U = byId(st.users);
     const other = liveLives(st).find((l) => l.owner !== u.id && U[l.owner]?.role === u.role && lifeKey(l) === k);
-    return { warn: other ? `已經有另一位 ${u.role} 登記了「${name}・${school}」。分數照算，主辦之後會再向教會確認是不是同一位。` : "" };
+    if (other) return { warn: `已經有另一位 ${u.role} 登記了「${name}・${school}」。如果是同一位，每一項分數只能有一個人拿，主辦會再向教會確認。` };
+    const ss = u.role === "ST" && d.src === "外部" && liveLives(st).some((l) => l.owner !== u.id && U[l.owner]?.role === "SS" && lifeKey(l) === k);
+    return { warn: ss ? `已經有 SS 登記了「${name}・${school}」。如果他是 SS 帶來的，請回去選「SS 帶來」。` : "" };
   }
 
   /* 還沒存進去的新生命（登記時先拿來試算、檢查第一件事） */

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="town.css?v=16">
+<link rel="stylesheet" href="town.css?v=17">
 </head>
 <body>
 <div class="phone" id="phone">
@@ -21,10 +21,10 @@
  <div class="toast" id="toast" role="status" aria-live="polite"></div>
  <div class="modal" id="modal" role="alertdialog" aria-modal="true"></div>
 </div>
-<script src="core.js?v=16"></script>
-<script src="config.js?v=16"></script>
-<script src="store.js?v=16"></script>
-<script src="store-cloud.js?v=16"></script>
+<script src="core.js?v=17"></script>
+<script src="config.js?v=17"></script>
+<script src="store.js?v=17"></script>
+<script src="store-cloud.js?v=17"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST=null,ME=null,SC=[];
@@ -305,7 +305,7 @@ document.addEventListener("click",async e=>{
  const b=e.target.closest("button,#shade");if(!b||busy)return;const d=b.dataset||{};
  if(d.role){role=d.role;document.querySelectorAll("[data-role]").forEach(x=>x.classList.toggle("on",x===b))}
  else if(d.mode){const em=$("#em")?.value||"";mode=d.mode;document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("on",x===b));authForm();if(em){$("#em").value=em;$("#em").dispatchEvent(new Event("input",{bubbles:true}))}}
- else if(d.src){F.src=d.src;$("#nh")&&($("#nh").textContent="");document.querySelectorAll("[data-src]").forEach(x=>x.classList.toggle("on",x===b))}
+ else if(d.src){F.src=d.src;$("#nh")&&($("#nh").textContent="");if(F.warned){F.warned=false;$("#mk").textContent="下一步 →";document.querySelector(".warnBox")?.remove()}document.querySelectorAll("[data-src]").forEach(x=>x.classList.toggle("on",x===b))}
  else if(b.id==="enter"){
   const em=$("#em").value.trim().toLowerCase(),say=t=>$("#ih").textContent=t;
   if(!E.okEmail(em))return say("請填正確的 Email，例如 xiaohua@gmail.com");
@@ -396,7 +396,7 @@ document.addEventListener("click",async e=>{
 document.addEventListener("input",e=>{if(["em","nm"].includes(e.target.id)&&$("#ih"))$("#ih").textContent="";if(["ln","ls"].includes(e.target.id)&&$("#nh"))$("#nh").textContent=""});
 document.addEventListener("change",e=>{if(e.target.id==="ch"&&$("#ih"))$("#ih").textContent=""});
 /* 改名字或學校後，重新檢查一次是否重複 */
-document.addEventListener("input",e=>{if(["ln","ls"].includes(e.target.id)&&F.warned){F.warned=false;$("#mk").textContent="蓋一棟小屋 🏠";document.querySelector(".warnBox")?.remove()}});
+document.addEventListener("input",e=>{if(["ln","ls"].includes(e.target.id)&&F.warned){F.warned=false;$("#mk").textContent="下一步 →";document.querySelector(".warnBox")?.remove()}});
 
 /* 關起來的視窗不讓鍵盤和讀屏摸到 */
 const hideWhenOff=(id,on)=>{const el=$(id),f=()=>el.inert=!el.classList.contains(on);f();new MutationObserver(f).observe(el,{attributes:true,attributeFilter:["class"]})};
