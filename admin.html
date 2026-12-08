@@ -118,10 +118,10 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{white-space:nowrap;flex:none
 <main id="main"></main>
 <div class="shade" id="shade"></div><div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="參加者詳細資料"></div>
 <div class="dialog" id="dialog" role="dialog" aria-modal="true"></div><div class="toast" id="toast"></div><button class="stale" id="stale">🔄 有新資料，點這裡更新</button>
-<script src="core.js?v=14"></script>
-<script src="config.js?v=14"></script>
-<script src="store.js?v=14"></script>
-<script src="store-cloud.js?v=14"></script>
+<script src="core.js?v=15"></script>
+<script src="config.js?v=15"></script>
+<script src="store.js?v=15"></script>
+<script src="store-cloud.js?v=15"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST,SC,TAB="overview",OPEN=null,Q={church:"",role:"",q:"",sort:"score"};
@@ -349,7 +349,7 @@ function auditTab(){
 /* ---------- 對話框：每個動作都先確認；只有加減分要寫原因（參加者看得到分數變化） ---------- */
 let onSubmit=null,PRE=null,NEGOK=false,LASTF=null;
 function dialog(title,body,okText,fn,danger,ph=null,pre=null){
- $("#dialog").innerHTML=`<div class="box"><h5>${title}</h5>${body}${ph?`<label class="f"><span>原因（會記在異動紀錄）</span><input id="reason" placeholder="${esc(ph)}"></label>`:""}
+ $("#dialog").innerHTML=`<div class="box"><h5>${title}</h5>${body}${ph?`<label class="f"><span>原因（本人會在自己的頁面看到，請用他看得懂的話寫）</span><input id="reason" placeholder="${esc(ph)}"></label>`:""}
  <div class="err" id="derr"></div><div class="btns"><button class="btn light" data-cancel>先不要</button><button class="btn ${danger?"red":""}" data-submit>${okText}</button></div></div>`;
  onSubmit=fn;PRE=pre;NEGOK=false;LASTF=document.activeElement;$("#dialog").classList.add("on");setTimeout(()=>$("#dialog .box input:not([value='']),#dialog .box select")?.focus(),50);
 }
@@ -406,7 +406,7 @@ document.addEventListener("click",async e=>{
  else if(d.adjust){const u=ST.users.find(y=>y.id===d.adjust);
   dialog(`幫 ${esc(u.name)} 加減分`,`<label class="f"><span>分數（扣分請填負數，例如 -5）</span><input id="dp" type="number" step="1" inputmode="numeric"></label>`,"確定",async r=>{const nt=E.totalOf(ST,u,SC)+Number($("#dp").value);if(nt<0&&!NEGOK){NEGOK=true;return {error:`調整後總分會變成 ${nt} 分（負數）。確定的話再按一次「確定」`}}const res=await db.adminAdjust(u,$("#dp").value,r);if(!res.error)toast("已調整");return res},false,"例如：11/20 的聽課漏報，本人有照片",()=>{const v=$("#dp").value.trim(),n=Number(v);
   if(!v)return "請填分數（扣分請填負數）";if(!Number.isInteger(n))return "分數要是整數";if(!n)return "分數不能是 0"})}
- else if(d.rmadj){{const a=ST.adjusts.find(y=>y.id===d.rmadj);dialog("撤回這筆調整？",`<p>${esc(a.name)}（${esc(a.church)}・${a.role}）${a.points>0?"+":""}${a.points} 分・${esc(a.reason)}</p><p class="diff">撤回後這 ${Math.abs(a.points)} 分會${a.points>0?"扣回來":"加回去"}。</p>`,"撤回",async r=>{const res=await db.adminRemoveAdjust(d.rmadj,r);if(!res.error)toast("已撤回");return res},true)}}
+ else if(d.rmadj){{const a=ST.adjusts.find(y=>y.id===d.rmadj);dialog("撤回這筆調整？",`<p>${esc(a.name)}（${esc(a.church)}・${a.role}）${a.points>0?"+":""}${a.points} 分・${esc(a.reason)}</p><p class="diff">撤回後這 ${Math.abs(a.points)} 分會${a.points>0?"扣回來":"加回去"}。本人會看到這筆標示「主辦已撤回，不列入計分」。</p>`,"撤回",async r=>{const res=await db.adminRemoveAdjust(d.rmadj,r);if(!res.error)toast("已撤回");return res},true)}}
  else if(b.id==="csvPeople"){const P=people().sort((a,b)=>E.CHURCH_LIST.indexOf(a.church)-E.CHURCH_LIST.indexOf(b.church)||b.score-a.score);
   download(`參加者分數_${E.today()}.csv`,[["區","教會","身分","本名","Email","生命數","回報數","主辦調整","總分","達成50分"],...P.map(p=>[E.regionOf(p.church),p.church,p.role,p.name,p.email,p.lives,p.logs,p.adj,p.score,p.score>=E.GOAL?"是":""]),...(Q0=>{const q=Q;Q={church:"",role:"",q:"",sort:"score"};const g=ghosts();Q=q;return g})().map(a=>[E.regionOf(a.church),a.church,a.role,a.name,"（尚未註冊）","","",a.points,a.points,a.points>=E.GOAL?"是":""])])}
  else if(b.id==="csvLives"){
