@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="town.css?v=32">
+<link rel="stylesheet" href="town.css?v=33">
 </head>
 <body>
 <div class="phone" id="phone">
@@ -21,10 +21,10 @@
  <div class="toast" id="toast" role="status" aria-live="polite"></div>
  <div class="modal" id="modal" role="alertdialog" aria-modal="true"></div>
 </div>
-<script src="core.js?v=32"></script>
-<script src="config.js?v=32"></script>
-<script src="store.js?v=32"></script>
-<script src="store-cloud.js?v=32"></script>
+<script src="core.js?v=33"></script>
+<script src="config.js?v=33"></script>
+<script src="store.js?v=33"></script>
+<script src="store-cloud.js?v=33"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST=null,ME=null,SC=[];
@@ -218,7 +218,7 @@ function stepAcct(){
 function stepHelp(){
  const row=(e,t,p,s="")=>`<tr><td>${e} ${t}${s?`<small>${s}</small>`:""}</td><td>${p}</td></tr>`;
  const ss=`<table class="help">${row("🤝","把生命連結給教師","20","每位生命一次")}${row("📘","生命聽課","10 / 6","這位生命第一次聽課 10（不論是 SS 或 ST 帶的），之後每次 6；同一堂課只算一個人")}${row("🔔","帶生命來教會活動","2","每次都算（同一天同一種活動報一次）")}${row("🎄","第一次參加聖誕活動","5","選「帶生命來教會活動」→「聖誕節活動」。這位生命第一次去聖誕活動，這次拿 5 分（不是 2 分）。同一天也去了主日禮拜，兩筆都算")}${row("⛪","第一次參加禮拜","20","每位生命只算一個人（SS、ST 一起看）；那天的主日禮拜不用再報成活動")}</table>`;
- const st=`<table class="help">${row("📮","路傳，留下聯絡方式","2","自己接觸的生命，一次")}${row("👋","和 SS 帶來的生命見面","15","每位一次")}${row("📜","前言","8","每位一次")}${row("📘","生命聽課","10 / 6","這位生命第一次聽課 10（不論是 SS 或 ST 帶的），之後每次 6；同一堂課只算一個人")}${row("🔔","帶生命來教會活動","4","自己接觸的生命，每位算前 3 次回報，之後不計分")}${row("🎄","第一次參加聖誕活動","5","選「帶生命來教會活動」→「聖誕節活動」。這位生命第一次去聖誕活動，這次拿 5 分（不是 4 分），不佔也不受 3 次限制。同一天也去了主日禮拜，兩筆都算")}${row("🙌","連結給教役者","2","每位一次")}${row("⛪","第一次參加禮拜","20","每位生命只算一個人（SS、ST 一起看）；那天的主日禮拜不用再報成活動")}</table>`;
+ const st=`<table class="help">${row("📮","路傳，留下聯絡方式","2","自己接觸的生命，一次")}${row("👋","和 SS 帶來的生命見面","15","每位一次")}${row("📜","前言","8","每位一次")}${row("📘","生命聽課","10 / 6","這位生命第一次聽課 10（不論是 SS 或 ST 帶的），之後每次 6；同一堂課只算一個人")}${row("🔔","帶生命來教會活動","4","自己接觸的生命，每位算前 3 次，之後不計分。看回報先後，不是活動日期；幾位 ST 登記同一位生命時，合計只算 3 次")}${row("🎄","第一次參加聖誕活動","5","選「帶生命來教會活動」→「聖誕節活動」。這位生命第一次去聖誕活動，這次拿 5 分（不是 4 分），不佔也不受 3 次限制。同一天也去了主日禮拜，兩筆都算")}${row("🙌","連結給教役者","2","每位一次")}${row("⛪","第一次參加禮拜","20","每位生命只算一個人（SS、ST 一起看）；那天的主日禮拜不用再報成活動")}</table>`;
  open(`<h4>怎麼算分</h4><div class="sub">累積 ${E.GOAL} 分達成目標・11/15 到 12/31 發生的事，1/15 前都能補登</div>
  ${ME.role==="SS"?`<h5>SS 學生</h5>${ss}<h5 style="color:#8a93a8">ST 教師（參考）</h5>${st}`:`<h5>ST 教師</h5>${st}<h5 style="color:#8a93a8">SS 學生（參考）</h5>${ss}`}
  <p class="note">「第一次」是看這位生命，不是看回報的人。填錯了就刪掉重報，分數會自動重算。</p>
@@ -358,7 +358,7 @@ document.addEventListener("click",async e=>{
   await refresh();close();if(isNew)l=r.life;
   const isChurch=(f.act==="event"||f.act==="firstWorship")&&first;
   const finish=()=>{home(isNew?l.id:null,x);if(isNew)$("#home").scrollTop=0;count(from,myScore());maybeGoal(from);const [hx,hy]=houseXY(l.id);setTimeout(()=>{burst(hx,hy);plus(hx-16,hy-40,"+"+r.gain);chime()},isNew?650:250);
-   toast(isNew?`🏠 ${esc(l.name)} 的小屋蓋好了${r.gain?`　+${r.gain} 分`:""}`:r.gain?`✅ ${esc(l.name)}　+${r.gain} 分${/算滿/.test(r.note||"")?`<br><small>已算滿 3 次活動，之後的活動不計分</small>`:""}`:`📝 已記下：${esc(l.name)}・${recName(f)}`)};
+   toast(isNew?`🏠 ${esc(l.name)} 的小屋蓋好了${r.gain?`　+${r.gain} 分`:""}`:r.gain?`✅ ${esc(l.name)}　+${r.gain} 分${/算滿/.test(r.note||"")?`<br><small>已算滿 3 次，之後再回報的活動不計分</small>`:""}`:`📝 已記下：${esc(l.name)}・${recName(f)}`)};
   if(isChurch)setTimeout(()=>scene(l.name,r.gain,f.cat==="xmas"?"🎄 第一次參加聖誕活動":f.act==="firstWorship"?"第一次參加禮拜":"一起走進教會的路，又近了一步",finish,f.cat==="xmas"),300);
   else setTimeout(finish,250);
  }
@@ -376,7 +376,7 @@ document.addEventListener("click",async e=>{
    return;
   }
   const loss=myScore()-E.totalOf({...ST,logs:ST.logs.map(y=>y.id===x.id?{...y,deleted:true}:y)},ME);
-  ask("刪除這筆紀錄？",`${esc(l.name)}・${recName(x)}<br>${E.dayLabel(x.date)}・${loss?`總分 <b>${loss>0?"−":"+"}${Math.abs(loss)} 分</b>`:"<b>總分不變</b>"}<br><span style="font-size:13px">${loss!==x.p&&loss?`這筆記 +${x.p}，刪掉後其他紀錄會依日期重算，所以總分實際${loss>=0?"少":"多"} ${Math.abs(loss)} 分`:"刪除後會依日期重新計算分數"}</span>`,"確定刪除",async()=>{
+  ask("刪除這筆紀錄？",`${esc(l.name)}・${recName(x)}<br>${E.dayLabel(x.date)}・${loss?`總分 <b>${loss>0?"−":"+"}${Math.abs(loss)} 分</b>`:"<b>總分不變</b>"}<br><span style="font-size:13px">${loss!==x.p&&loss?`這筆記 +${x.p}，刪掉後其他紀錄會依日期重算，所以總分實際${loss>=0?"少":"多"} ${Math.abs(loss)} 分`:"刪除後其他紀錄會重新計算分數"}</span>`,"確定刪除",async()=>{
    const from=myScore(),sx=sleighX();$("#rec-"+x.id)?.classList.add("gone");
    const r=await db.removeLog(ME,x.id);if(r.error)return toast("⚠️ "+esc(r.error));
    await refresh();

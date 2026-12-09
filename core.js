@@ -134,7 +134,7 @@
       const key = same(L[r.life]), k = (n[key] = (n[key] || 0) + 1);
       const others = (by[key] ||= new Set()).size > (by[key].has(r.user) ? 1 : 0), all = others ? "（所有 ST 一起算）" : "";
       if (k <= 3) { by[key].add(r.user); r.p = 4; r.note = k === 3 ? `依回報先後的第 3 次活動${all}，已算滿 3 次，之後再回報的活動不計分` : `依回報先後的第 ${k} 次活動${all}（最多算 3 次）`; }
-      else r.note = `這位生命的活動分已算滿 3 次（${others ? "所有 ST 一起算，" : ""}依回報先後），這次不計分`;
+      else r.note = `這位生命的活動分已算滿 3 次（${others ? "所有 ST 一起算，" : ""}看回報先後，不是活動日期），這次不計分`;
     }
     return out;
   }
