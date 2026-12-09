@@ -26,6 +26,7 @@
       { k: "link", e: "🤝", t: "把生命連結給教師", base: 20, once: true },
       { k: "lesson", e: "📘", t: "生命聽課", base: 10 },
       { k: "event", e: "🔔", t: "帶生命來教會活動", base: 2 },
+      { k: "firstWorship", e: "⛪", t: "第一次參加禮拜", base: 20, once: true },
     ],
     ST: [
       { k: "street", e: "📮", t: "路傳，留下聯絡方式", base: 2, once: true, only: "外部" },
@@ -87,21 +88,24 @@
     const rows = st.logs
       .filter((x) => !x.deleted && L[x.life] && !L[x.life].deleted && U[x.user])
       .sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
-    const shared = {}, mine = {}, out = [], stEvents = [];
+    const shared = {}, both = {}, mine = {}, out = [], stEvents = [];
     for (const x of rows) {
       const u = U[x.user], life = L[x.life], a = actOf(u.role, x.act);
-      const S = (shared[u.role + "|" + lifeKey(life)] ||= { lessons: [], xmas: [] });
+      /* 聽課、第一次參加禮拜：SS 和 ST 一起算（同一件事只能歸一個人）；聖誕加碼：各身分各自算 */
+      const S = (shared[u.role + "|" + lifeKey(life)] ||= { xmas: [] }), B = (both[lifeKey(life)] ||= { lessons: [], worship: false });
       const M = (mine[life.id] ||= { done: new Set(), events: 0 });
       let p = 0, note = "";
       if (!a) note = "這個身分沒有這個項目";
       else if (a.only && a.only !== life.src) note = "這個項目不適用這位生命";
+      else if (x.act === "firstWorship" && B.worship) note = "這位生命的第一次參加禮拜已經有人回報了（只能算一個人）";
       else if (a.once) {
+        if (x.act === "firstWorship") B.worship = true;
         if (M.done.has(x.act)) note = "這項每位生命只算一次";
         else { M.done.add(x.act); p = a.base; }
       } else if (x.act === "lesson") {
-        const first = !S.lessons.length; /* 依日期排序後的第一筆（同一天看誰先回報） */
+        const first = !B.lessons.length; /* 依日期排序後的第一筆（同一天看誰先回報），SS、ST 一起看 */
         p = first ? 10 : 6; note = first ? "第一次聽課" : "之後的聽課";
-        S.lessons.push(x.date);
+        B.lessons.push(x.date);
       } else if (x.act === "event") {
         const firstXmas = x.cat === "xmas" && !S.xmas.length;
         if (x.cat === "xmas") S.xmas.push(x.date);
@@ -180,8 +184,13 @@
     const next = { ...st, logs: [...st.logs, x] };
     const row = score(next).find((r) => r.id === "__preview");
     const gain = totalOf(next, u) - totalOf(st, u);
+    /* 別人（不論 SS 或 ST）回報過同一位生命的聽課 */
+    const L = byId(st.lives), me = L[d.life], k = me && lifeKey(me);
+    const others = d.act === "lesson" && me ? st.logs.filter((y) => !y.deleted && y.act === "lesson" && L[y.life] && !L[y.life].deleted && L[y.life].owner !== u.id && lifeKey(L[y.life]) === k) : [];
+    if (others.some((y) => y.date === d.date))
+      return { gain, p: row ? row.p : 0, note: "這天已經有人回報帶他聽課。同一堂課只能算一個人，主辦會再確認" };
     if (row && row.note === "之後的聽課" && gain === row.p && !st.logs.some((y) => !y.deleted && y.life === d.life && y.act === "lesson"))
-      return { gain, p: row.p, note: "另一位同學已經回報過這位生命聽課（「第一次」是看生命，不是看回報的人）" };
+      return { gain, p: row.p, note: "已經有人帶這位生命聽過課（「第一次」是看生命，不是看回報的人）" };
     return { gain, p: row ? row.p : 0, note: !row || gain === row.p ? row?.note || "" : `這筆記 +${row.p}；比它晚的紀錄會一起重算，${gain ? `總分實際 ${gain > 0 ? "+" : ""}${gain}` : "總分不變"}` };
   }
 
