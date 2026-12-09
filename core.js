@@ -112,11 +112,11 @@
       if (x.act === "event" && a && !(a.only && a.only !== life.src) && u.role === "ST") stEvents.push(row);
       out.push(row);
     }
-    /* ST 活動分：每位生命依「回報先後」算前 3 次（首次聖誕也佔一次，但不管第幾次都給 5） */
+    /* ST 活動分：每位生命依「回報先後」算前 3 次；首次聖誕另外算 5，不佔這 3 次 */
     const n = {};
     for (const r of stEvents.sort((a, b) => a.at - b.at)) {
-      const k = (n[r.life] = (n[r.life] || 0) + 1);
       if (r.p === 5) continue;
+      const k = (n[r.life] = (n[r.life] || 0) + 1);
       if (k <= 3) { r.p = 4; r.note = k === 3 ? "第 3 次活動，已算滿 3 次，之後的活動不計分" : `第 ${k} 次活動（最多算 3 次）`; }
       else r.note = "這位生命的活動分已算滿 3 次，這次不計分";
     }
