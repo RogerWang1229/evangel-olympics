@@ -127,13 +127,14 @@
       if (x.act === "event" && a && !(a.only && a.only !== life.src) && u.role === "ST") stEvents.push(row);
       out.push(row);
     }
-    /* ST 活動分：每位生命依「回報先後」算前 3 次；首次聖誕另外算 5，不佔這 3 次 */
-    const n = {};
+    /* ST 活動分：每位生命依「回報先後」算前 3 次，所有 ST 合計（防刷分）；首次聖誕另外算 5，不佔這 3 次 */
+    const n = {}, by = {};
     for (const r of stEvents.sort((a, b) => a.at - b.at)) {
       if (r.p === 5) continue;
-      const k = (n[r.life] = (n[r.life] || 0) + 1);
-      if (k <= 3) { r.p = 4; r.note = k === 3 ? "依回報先後的第 3 次活動，已算滿 3 次，之後再回報的活動不計分" : `依回報先後的第 ${k} 次活動（最多算 3 次）`; }
-      else r.note = "這位生命的活動分已算滿 3 次（依回報先後），這次不計分";
+      const key = same(L[r.life]), k = (n[key] = (n[key] || 0) + 1);
+      const others = (by[key] ||= new Set()).size > (by[key].has(r.user) ? 1 : 0), all = others ? "（所有 ST 一起算）" : "";
+      if (k <= 3) { by[key].add(r.user); r.p = 4; r.note = k === 3 ? `依回報先後的第 3 次活動${all}，已算滿 3 次，之後再回報的活動不計分` : `依回報先後的第 ${k} 次活動${all}（最多算 3 次）`; }
+      else r.note = `這位生命的活動分已算滿 3 次（${others ? "所有 ST 一起算，" : ""}依回報先後），這次不計分`;
     }
     return out;
   }
