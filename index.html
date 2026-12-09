@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="town.css?v=31">
+<link rel="stylesheet" href="town.css?v=32">
 </head>
 <body>
 <div class="phone" id="phone">
@@ -21,10 +21,10 @@
  <div class="toast" id="toast" role="status" aria-live="polite"></div>
  <div class="modal" id="modal" role="alertdialog" aria-modal="true"></div>
 </div>
-<script src="core.js?v=31"></script>
-<script src="config.js?v=31"></script>
-<script src="store.js?v=31"></script>
-<script src="store-cloud.js?v=31"></script>
+<script src="core.js?v=32"></script>
+<script src="config.js?v=32"></script>
+<script src="store.js?v=32"></script>
+<script src="store-cloud.js?v=32"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST=null,ME=null,SC=[];
@@ -68,14 +68,14 @@ function town(riseId){
  const houses=L.map((l,i)=>{
   const logs=logsOf(l.id),x=10+i*w,lit=Math.min(3,logs.length),xmas=logs.some(a=>a.cat==="xmas"),k=w/64;
   const flag=ME.role==="ST"&&l.src==="SS帶來"?`<path d="M52 46 V74" stroke="#fff" stroke-width="1.6"/><path d="M52 46 L64 50.5 L52 55Z" fill="#ffd35a"/>`:"";
-  return `<g class="house ${l.id===riseId?"rise":""}" data-h="${l.id}" transform="translate(${x} 0)"><g transform="translate(0 ${150-80*k}) scale(${k})">
+  return `<g class="house ${l.id===riseId?"rise":""}" data-h="${l.id}" transform="translate(${x} 0)"><g transform="translate(0 ${140-80*k}) scale(${k})">
    ${lit?`<g class="smoke" transform="translate(40 2)"><circle r="5"/><circle r="5"/><circle r="5"/></g>`:""}
    <rect x="36" y="6" width="9" height="20" fill="#5a2a3a"/>
    <rect x="6" y="34" width="50" height="40" fill="#3b2b5a"/><path d="M0 36 L31 10 L62 36Z" fill="#7a1f3d"/><path d="M0 36 L31 10 L62 36" stroke="#fff" stroke-width="5" fill="none" stroke-linejoin="round"/>
    ${[0,1,2].map(j=>`<rect class="win ${j<lit?"lit":""}" x="${11+j*14}" y="44" width="10" height="11" rx="1.5" fill="#1b1430"/>`).join("")}
    <rect x="25" y="58" width="12" height="16" rx="2" fill="#1b1430"/>${flag}
    ${xmas?`<circle cx="31" cy="60" r="6" fill="none" stroke="#2f8f5b" stroke-width="3"/><circle cx="31" cy="55" r="1.6" fill="#e0445a"/><path class="roofstar" d="M31 0 l2.6 5.4 6 .8 -4.4 4 1.1 6 -5.3-3 -5.3 3 1.1-6 -4.4-4 6-.8Z" fill="#ffd35a"/>`:""}
-   <text x="31" y="90" text-anchor="middle" font-size="12" fill="#163463" font-family="LXGW WenKai TC,serif">${esc(l.name.slice(0,5))}</text></g></g>`}).join("");
+   <text x="31" y="87" text-anchor="middle" font-size="12" fill="#163463" font-family="LXGW WenKai TC,serif">${esc(short(l.name))}</text></g></g>`}).join("");
  const more=all.length>L.length?`<text class="more" x="128" y="146" text-anchor="middle">還有 ${all.length-L.length} 棟小屋在下面的清單</text>`:"";
  return `<svg class="town" viewBox="0 0 372 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
   <path d="M0 110 Q90 86 190 102 T372 92 V150 H0Z" fill="#dfe9fb"/>
@@ -150,6 +150,7 @@ window.addEventListener("popstate",()=>{if(!PUSHED)return;PUSHED=false;
  if(sceneDone)endScene();else if($("#goal").classList.contains("on"))$("#goal").classList.remove("on");
  if($("#sheet").classList.contains("open"))$("#sheet").classList.remove("open"),$("#shade").classList.remove("open")});
 function open(html,dir){pushBack();$("#sheet").innerHTML=`<div class="grab"></div><div class="step ${dir==="back"?"fromL":""}">${html}</div>`;$("#sheet").classList.add("open");$("#shade").classList.add("open");$("#sheet").scrollTop=0}
+function short(s,n=5){const g=typeof Intl!=="undefined"&&Intl.Segmenter?[...new Intl.Segmenter("zh",{granularity:"grapheme"}).segment(s)].map(x=>x.segment):[...s];return g.length>n?g.slice(0,n-1).join("")+"…":s}
 function close(){$("#sheet").classList.remove("open");$("#shade").classList.remove("open");popBack()}
 const pv=(o)=>E.preview(S(),ME,{life:F.life,date:refDay(),...o});
 
@@ -216,8 +217,8 @@ function stepAcct(){
 }
 function stepHelp(){
  const row=(e,t,p,s="")=>`<tr><td>${e} ${t}${s?`<small>${s}</small>`:""}</td><td>${p}</td></tr>`;
- const ss=`<table class="help">${row("🤝","把生命連結給教師","20","每位生命一次")}${row("📘","生命聽課","10 / 6","這位生命第一次聽課 10（不論是 SS 或 ST 帶的），之後每次 6；同一堂課只算一個人")}${row("🔔","帶生命來教會活動","2","每次都算（同一天同一種活動報一次）")}${row("🎄","第一次參加聖誕活動","5","這位生命第一次去聖誕活動，這次拿 5 分（不是 2 分）。同一天也去了主日禮拜，兩筆都算")}${row("⛪","第一次參加禮拜","20","每位生命只算一個人（SS、ST 一起看）；那天的主日禮拜不用再報成活動")}</table>`;
- const st=`<table class="help">${row("📮","路傳，留下聯絡方式","2","自己接觸的生命，一次")}${row("👋","和 SS 帶來的生命見面","15","每位一次")}${row("📜","前言","8","每位一次")}${row("📘","生命聽課","10 / 6","這位生命第一次聽課 10（不論是 SS 或 ST 帶的），之後每次 6；同一堂課只算一個人")}${row("🔔","帶生命來教會活動","4","自己接觸的生命，每位算前 3 次回報，之後不計分")}${row("🎄","第一次參加聖誕活動","5","這位生命第一次去聖誕活動，這次拿 5 分（不是 4 分），不佔也不受 3 次限制。同一天也去了主日禮拜，兩筆都算")}${row("🙌","連結給教役者","2","每位一次")}${row("⛪","第一次參加禮拜","20","每位生命只算一個人（SS、ST 一起看）；那天的主日禮拜不用再報成活動")}</table>`;
+ const ss=`<table class="help">${row("🤝","把生命連結給教師","20","每位生命一次")}${row("📘","生命聽課","10 / 6","這位生命第一次聽課 10（不論是 SS 或 ST 帶的），之後每次 6；同一堂課只算一個人")}${row("🔔","帶生命來教會活動","2","每次都算（同一天同一種活動報一次）")}${row("🎄","第一次參加聖誕活動","5","選「帶生命來教會活動」→「聖誕節活動」。這位生命第一次去聖誕活動，這次拿 5 分（不是 2 分）。同一天也去了主日禮拜，兩筆都算")}${row("⛪","第一次參加禮拜","20","每位生命只算一個人（SS、ST 一起看）；那天的主日禮拜不用再報成活動")}</table>`;
+ const st=`<table class="help">${row("📮","路傳，留下聯絡方式","2","自己接觸的生命，一次")}${row("👋","和 SS 帶來的生命見面","15","每位一次")}${row("📜","前言","8","每位一次")}${row("📘","生命聽課","10 / 6","這位生命第一次聽課 10（不論是 SS 或 ST 帶的），之後每次 6；同一堂課只算一個人")}${row("🔔","帶生命來教會活動","4","自己接觸的生命，每位算前 3 次回報，之後不計分")}${row("🎄","第一次參加聖誕活動","5","選「帶生命來教會活動」→「聖誕節活動」。這位生命第一次去聖誕活動，這次拿 5 分（不是 4 分），不佔也不受 3 次限制。同一天也去了主日禮拜，兩筆都算")}${row("🙌","連結給教役者","2","每位一次")}${row("⛪","第一次參加禮拜","20","每位生命只算一個人（SS、ST 一起看）；那天的主日禮拜不用再報成活動")}</table>`;
  open(`<h4>怎麼算分</h4><div class="sub">累積 ${E.GOAL} 分達成目標・11/15 到 12/31 發生的事，1/15 前都能補登</div>
  ${ME.role==="SS"?`<h5>SS 學生</h5>${ss}<h5 style="color:#8a93a8">ST 教師（參考）</h5>${st}`:`<h5>ST 教師</h5>${st}<h5 style="color:#8a93a8">SS 學生（參考）</h5>${ss}`}
  <p class="note">「第一次」是看這位生命，不是看回報的人。填錯了就刪掉重報，分數會自動重算。</p>
@@ -352,6 +353,7 @@ document.addEventListener("click",async e=>{
  else if(b.id==="send"){
   let l=lifeOf(F.life);const isNew=F.life==="__new",first=isNew||!wentToChurch(l.id),from=myScore(),x=sleighX(),f={...F};
   busy=true;const r=isNew?await db.addLifeLog(ME,{name:f.name,school:f.school,src:f.src},{act:f.act,cat:f.cat,date:f.date}):await db.addLog(ME,{life:f.life,act:f.act,cat:f.cat,date:f.date});busy=false;
+  if(r.error==="找不到這位生命"){await refresh();close();home();return toast("⚠️ 這位生命已經被刪掉了（可能是在別的分頁），這筆沒有送出")}
   if(r.error){$("#sh").textContent=r.error;return}
   await refresh();close();if(isNew)l=r.life;
   const isChurch=(f.act==="event"||f.act==="firstWorship")&&first;
