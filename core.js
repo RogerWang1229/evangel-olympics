@@ -193,8 +193,13 @@
   function preview(st, u, d) {
     const x = { id: "__preview", user: u.id, life: d.life, act: d.act, cat: d.act === "event" ? d.cat || "" : "", date: d.date, at: Infinity };
     const next = { ...st, logs: [...st.logs, x] };
-    const row = score(next).find((r) => r.id === "__preview");
+    const before = byId(score(st)), after = score(next), row = after.find((r) => r.id === "__preview");
     const gain = totalOf(next, u) - totalOf(st, u);
+    /* 補報較早的日期時，哪些已經在的紀錄會跟著改分 */
+    const moved = after.filter((r) => before[r.id] && before[r.id].p !== r.p);
+    const mineMoved = moved.filter((r) => r.user === u.id).map((r) => `${dayLabel(r.date)}那筆 +${before[r.id].p} 改成 +${r.p}`);
+    const othersMoved = moved.some((r) => r.user !== u.id) ? "另一位回報者的紀錄（「第一次」看日期）" : "";
+    const moveNote = mineMoved.length || othersMoved ? "會跟著重算：" + [mineMoved.join("、"), othersMoved].filter(Boolean).join("；") : "";
     /* 別人（不論 SS 或 ST）回報過同一位生命的聽課 */
     const L = byId(st.lives), same = sameLife(st), me = L[d.life], k = me && same(me);
     const others = d.act === "lesson" && me ? st.logs.filter((y) => !y.deleted && y.act === "lesson" && L[y.life] && !L[y.life].deleted && L[y.life].owner !== u.id && same(L[y.life]) === k) : [];
@@ -202,7 +207,9 @@
       return { gain, p: row ? row.p : 0, note: "這天已經有人回報帶他聽課。同一堂課只能算一個人，主辦會再確認" };
     if (row && row.note === "之後的聽課" && gain === row.p && !st.logs.some((y) => !y.deleted && y.life === d.life && y.act === "lesson"))
       return { gain, p: row.p, note: "已經有人帶這位生命聽過課（「第一次」是看生命，不是看回報的人）" };
-    return { gain, p: row ? row.p : 0, note: !row || gain === row.p ? row?.note || "" : `這筆記 +${row.p}；比它晚的紀錄會一起重算，${gain ? `總分實際 ${gain > 0 ? "+" : ""}${gain}` : "總分不變"}` };
+    if (!row) return { gain, p: 0, note: "" };
+    if (!moveNote) return { gain, p: row.p, note: gain === row.p ? row.note || "" : `這筆記 +${row.p}；${gain ? `總分實際 ${gain > 0 ? "+" : ""}${gain}` : "總分不變"}` };
+    return { gain, p: row.p, note: `這筆記 +${row.p}（${row.note || "照算"}）；${moveNote}。${gain ? `總分實際 ${gain > 0 ? "+" : ""}${gain}` : "總分不變"}` };
   }
 
   /* 全體一起：邀請到的生命（不重複）與來過聖誕活動的生命 */
