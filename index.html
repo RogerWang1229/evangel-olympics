@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="town.css?v=24">
+<link rel="stylesheet" href="town.css?v=25">
 </head>
 <body>
 <div class="phone" id="phone">
@@ -21,10 +21,10 @@
  <div class="toast" id="toast" role="status" aria-live="polite"></div>
  <div class="modal" id="modal" role="alertdialog" aria-modal="true"></div>
 </div>
-<script src="core.js?v=24"></script>
-<script src="config.js?v=24"></script>
-<script src="store.js?v=24"></script>
-<script src="store-cloud.js?v=24"></script>
+<script src="core.js?v=25"></script>
+<script src="config.js?v=25"></script>
+<script src="store.js?v=25"></script>
+<script src="store-cloud.js?v=25"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST=null,ME=null,SC=[];
@@ -176,7 +176,7 @@ function stepCat(dir){
  open(`<button class="back" data-back="act">← 上一步</button><h4>哪一種活動？</h4><div class="sub">帶 ${esc(l.name)} 來的是…</div>
  <button class="xmasCard" data-cat="xmas" aria-label="聖誕節活動，+${xg.gain} 分"><span style="font-size:34px">🎄</span><div><b>聖誕節活動</b><small>${firstX?"第一次參加，聖誕加碼！":"已經參加過聖誕活動"}</small><small>任何教會的聖誕活動都算</small></div><span class="p">+${xg.gain}</span></button>
  <div class="cats">${E.CATS.slice(1).map(([k,e,t])=>`<button data-cat="${k}">${e} ${t}</button>`).join("")}</div>
- <div class="note" style="margin-top:10px">一般活動 ${og?"+"+og+" 分":"照今天算，這位生命的活動分已滿 3 次（補登更早的日期會重新計算）"}</div>`,dir);
+ <div class="note" style="margin-top:10px">一般活動 ${og?"+"+og+" 分":"不計分：這位生命已經報過 3 次活動"+(firstX?"（第一次聖誕節活動還是 +5）":"")}</div>`,dir);
 }
 function stepDate(dir){
  const l=lifeOf(F.life),a=E.actOf(ME.role,F.act),c=F.act==="event"?E.catOf(F.cat):null;
@@ -217,7 +217,7 @@ function stepAcct(){
 function stepHelp(){
  const row=(e,t,p,s="")=>`<tr><td>${e} ${t}${s?`<small>${s}</small>`:""}</td><td>${p}</td></tr>`;
  const ss=`<table class="help">${row("🤝","把生命連結給教師","20","每位生命一次")}${row("📘","生命聽課","10 / 6","這位生命第一次聽課 10，之後每次 6")}${row("🔔","帶生命來教會活動","2","每次都算")}${row("🎄","第一次參加聖誕活動","5","這次拿 5 分（不是 2 分）")}</table>`;
- const st=`<table class="help">${row("📮","路傳，留下聯絡方式","2","自己接觸的生命，一次")}${row("👋","和 SS 帶來的生命見面","15","每位一次")}${row("📜","前言","8","每位一次")}${row("📘","生命聽課","10 / 6","第一次 10，之後每次 6")}${row("🔔","帶生命來教會活動","4","自己接觸的生命，最多 3 次")}${row("🎄","第一次參加聖誕活動","5","這次拿 5 分（不是 4 分），不受 3 次限制")}${row("🙌","連結給教役者","2","每位一次")}${row("⛪","第一次參加禮拜","20","每位一次")}</table>`;
+ const st=`<table class="help">${row("📮","路傳，留下聯絡方式","2","自己接觸的生命，一次")}${row("👋","和 SS 帶來的生命見面","15","每位一次")}${row("📜","前言","8","每位一次")}${row("📘","生命聽課","10 / 6","第一次 10，之後每次 6")}${row("🔔","帶生命來教會活動","4","自己接觸的生命，每位算前 3 次回報，之後不計分")}${row("🎄","第一次參加聖誕活動","5","這次拿 5 分（不是 4 分），不受 3 次限制")}${row("🙌","連結給教役者","2","每位一次")}${row("⛪","第一次參加禮拜","20","每位一次")}</table>`;
  open(`<h4>怎麼算分</h4><div class="sub">累積 ${E.GOAL} 分達成目標・11/15 到 12/31 發生的事，1/15 前都能補登</div>
  ${ME.role==="SS"?`<h5>SS 學生</h5>${ss}<h5 style="color:#8a93a8">ST 教師（參考）</h5>${st}`:`<h5>ST 教師</h5>${st}<h5 style="color:#8a93a8">SS 學生（參考）</h5>${ss}`}
  <p class="note">「第一次」是看這位生命，不是看回報的人。填錯了就刪掉重報，分數會自動重算。</p>
@@ -356,7 +356,7 @@ document.addEventListener("click",async e=>{
   await refresh();close();if(isNew)l=r.life;
   const isChurch=(f.act==="event"||f.act==="firstWorship")&&first;
   const finish=()=>{home(isNew?l.id:null,x);if(isNew)$("#home").scrollTop=0;count(from,myScore());maybeGoal(from);const [hx,hy]=houseXY(l.id);setTimeout(()=>{burst(hx,hy);plus(hx-16,hy-40,"+"+r.gain);chime()},isNew?650:250);
-   toast(isNew?`🏠 ${esc(l.name)} 的小屋蓋好了${r.gain?`　+${r.gain} 分`:""}`:r.gain?`✅ ${esc(l.name)}　+${r.gain} 分`:`📝 已記下：${esc(l.name)}・${recName(f)}`)};
+   toast(isNew?`🏠 ${esc(l.name)} 的小屋蓋好了${r.gain?`　+${r.gain} 分`:""}`:r.gain?`✅ ${esc(l.name)}　+${r.gain} 分${/算滿/.test(r.note||"")?`<br><small>已算滿 3 次活動，之後的活動不計分</small>`:""}`:`📝 已記下：${esc(l.name)}・${recName(f)}`)};
   if(isChurch)setTimeout(()=>scene(l.name,r.gain,f.cat==="xmas"?"🎄 第一次參加聖誕活動":f.act==="firstWorship"?"第一次參加禮拜":"一起走進教會的路，又近了一步",finish,f.cat==="xmas"),300);
   else setTimeout(finish,250);
  }
