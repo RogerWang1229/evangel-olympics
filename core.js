@@ -82,9 +82,20 @@
     return m;
   }
 
+  /* 算分時「哪些登記算同一位生命」：預設同名同校就是同一位；
+     主辦在待確認按過「是不同的人」的，就各算各的（同身分的鍵是 role|lifeKey，SS 和 ST 之間是 x|lifeKey） */
+  function sameLife(st) {
+    const U = byId(st.users), R = st.resolved || {};
+    const marked = (k, id) => String((R[k] && R[k].note) || "").split(",").includes(id);
+    return (l) => {
+      const role = (U[l.owner] || {}).role || "", lk = lifeKey(l);
+      return (marked(role + "|" + lk, l.id) ? "id:" + l.id : lk) + (marked("x|" + lk, l.id) ? "|" + role : "");
+    };
+  }
+
   /* 依事件日期重算所有分數。回傳每筆紀錄加上 p（分）與 note（原因） */
   function score(st) {
-    const U = byId(st.users), L = byId(st.lives);
+    const U = byId(st.users), L = byId(st.lives), same = sameLife(st);
     const rows = st.logs
       .filter((x) => !x.deleted && L[x.life] && !L[x.life].deleted && U[x.user])
       .sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
@@ -92,7 +103,7 @@
     for (const x of rows) {
       const u = U[x.user], life = L[x.life], a = actOf(u.role, x.act);
       /* 聽課、第一次參加禮拜：SS 和 ST 一起算（同一件事只能歸一個人）；聖誕加碼：各身分各自算 */
-      const S = (shared[u.role + "|" + lifeKey(life)] ||= { xmas: [] }), B = (both[lifeKey(life)] ||= { lessons: [], worship: false });
+      const S = (shared[u.role + "|" + same(life)] ||= { xmas: [] }), B = (both[same(life)] ||= { lessons: [], worship: false });
       const M = (mine[life.id] ||= { done: new Set(), events: 0 });
       let p = 0, note = "";
       if (!a) note = "這個身分沒有這個項目";
@@ -121,8 +132,8 @@
     for (const r of stEvents.sort((a, b) => a.at - b.at)) {
       if (r.p === 5) continue;
       const k = (n[r.life] = (n[r.life] || 0) + 1);
-      if (k <= 3) { r.p = 4; r.note = k === 3 ? "第 3 次活動，已算滿 3 次，之後的活動不計分" : `第 ${k} 次活動（最多算 3 次）`; }
-      else r.note = "這位生命的活動分已算滿 3 次，這次不計分";
+      if (k <= 3) { r.p = 4; r.note = k === 3 ? "依回報先後的第 3 次活動，已算滿 3 次，之後再回報的活動不計分" : `依回報先後的第 ${k} 次活動（最多算 3 次）`; }
+      else r.note = "這位生命的活動分已算滿 3 次（依回報先後），這次不計分";
     }
     return out;
   }
@@ -185,8 +196,8 @@
     const row = score(next).find((r) => r.id === "__preview");
     const gain = totalOf(next, u) - totalOf(st, u);
     /* 別人（不論 SS 或 ST）回報過同一位生命的聽課 */
-    const L = byId(st.lives), me = L[d.life], k = me && lifeKey(me);
-    const others = d.act === "lesson" && me ? st.logs.filter((y) => !y.deleted && y.act === "lesson" && L[y.life] && !L[y.life].deleted && L[y.life].owner !== u.id && lifeKey(L[y.life]) === k) : [];
+    const L = byId(st.lives), same = sameLife(st), me = L[d.life], k = me && same(me);
+    const others = d.act === "lesson" && me ? st.logs.filter((y) => !y.deleted && y.act === "lesson" && L[y.life] && !L[y.life].deleted && L[y.life].owner !== u.id && same(L[y.life]) === k) : [];
     if (others.some((y) => y.date === d.date))
       return { gain, p: row ? row.p : 0, note: "這天已經有人回報帶他聽課。同一堂課只能算一個人，主辦會再確認" };
     if (row && row.note === "之後的聽課" && gain === row.p && !st.logs.some((y) => !y.deleted && y.life === d.life && y.act === "lesson"))
@@ -196,8 +207,8 @@
 
   /* 全體一起：邀請到的生命（不重複）與來過聖誕活動的生命 */
   function together(st) {
-    const L = byId(st.lives), lives = new Set(liveLives(st).map(lifeKey)), xmas = new Set();
-    for (const x of st.logs) if (!x.deleted && x.cat === "xmas" && L[x.life] && !L[x.life].deleted) xmas.add(lifeKey(L[x.life]));
+    const L = byId(st.lives), key = sameLife(st), lives = new Set(liveLives(st).map(key)), xmas = new Set();
+    for (const x of st.logs) if (!x.deleted && x.cat === "xmas" && L[x.life] && !L[x.life].deleted) xmas.add(key(L[x.life]));
     return { lives: lives.size, xmas: xmas.size };
   }
 
