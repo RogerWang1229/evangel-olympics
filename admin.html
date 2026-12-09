@@ -119,10 +119,10 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{white-space:nowrap;flex:none
 <main id="main"></main>
 <div class="shade" id="shade"></div><div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="參加者詳細資料"></div>
 <div class="dialog" id="dialog" role="dialog" aria-modal="true"></div><div class="toast" id="toast"></div><button class="stale" id="stale">🔄 有新資料，點這裡更新</button>
-<script src="core.js?v=22"></script>
-<script src="config.js?v=22"></script>
-<script src="store.js?v=22"></script>
-<script src="store-cloud.js?v=22"></script>
+<script src="core.js?v=23"></script>
+<script src="config.js?v=23"></script>
+<script src="store.js?v=23"></script>
+<script src="store-cloud.js?v=23"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST,SC,TAB="overview",OPEN=null,Q={church:"",role:"",q:"",sort:"score"};
@@ -283,13 +283,15 @@ function ghosts(){
  if(Q.q){const q=E.norm(Q.q);g=g.filter(p=>E.norm(p.name).includes(q))}
  return g.sort((a,b)=>b.points-a.points);
 }
+/* 還沒回報任何一件事的人，主辦才能改他的資料 */
+const hasRec=id=>ST.lives.some(l=>l.owner===id&&!l.deleted)||ST.logs.some(x=>x.user===id&&!x.deleted);
 function person(id,keep){
  OPEN=id;const u=ST.users.find(x=>x.id===id);if(!u)return closeDrawer();
  const off=trashItems().filter(v=>v.t==="log"&&v.u.id===id).length;
  const lives=ST.lives.filter(l=>l.owner===id).sort((a,b)=>a.at-b.at),adj=(ST.adjusts||[]).filter(a=>a.key===E.personKey(u)),dupKeys=new Set(dupLives().flat().filter(l=>l.owner===id).map(l=>l.id));
  $("#drawer").innerHTML=`<button class="x" data-close>✕</button><h3>${esc(u.name)} ${roleTag(u.role)}</h3>
  <div class="sub" style="margin:4px 0 10px">${esc(u.church)}・${esc(u.email)}${u.demo?"・示範資料":""}</div>
- <div class="filters"><span style="font-size:22px" class="n"><b>${E.totalOf(ST,u,SC)}</b> 分</span><span class="count"></span><button class="btn light" data-edituser="${id}">修改資料</button><button class="btn" data-adjust="${id}">＋ 加減分</button><button class="btn light" style="color:var(--berry)" data-rmuser="${id}">刪除帳號</button></div>
+ <div class="filters"><span style="font-size:22px" class="n"><b>${E.totalOf(ST,u,SC)}</b> 分</span><span class="count"></span>${hasRec(id)?`<span class="sub" style="font-size:12px">已有回報，資料不能修改；填錯請刪除帳號讓本人重新註冊</span>`:`<button class="btn light" data-edituser="${id}">修改資料</button>`}<button class="btn" data-adjust="${id}">＋ 加減分</button><button class="btn light" style="color:var(--berry)" data-rmuser="${id}">刪除帳號</button></div>
  ${E.totalOf(ST,u,SC)>=E.GOAL?`<div class="demo" style="background:#fff1c2">🎁 已達成 ${E.GOAL} 分</div>`:""}
  ${adj.length?`<h2 style="font-size:16px">主辦調整</h2><div class="tbl"><table><tbody>${adj.map(a=>`<tr class="${a.deleted?"deleted":""}"><td>${fmtTime(a.at)}</td><td>${esc(a.kind||"調整")}・${esc(a.reason)}${a.deleted?' <span class="tag gray">已撤回</span>':""}</td><td class="r">${a.points>0?"+":""}${a.points}</td><td>${a.deleted?"":`<button class="btn light small" data-rmadj="${a.id}">撤回</button>`}</td></tr>`).join("")}</tbody></table></div>`:""}
  <h2 style="font-size:16px">生命與紀錄（${lives.length} 位）</h2>
@@ -418,8 +420,8 @@ document.addEventListener("click",async e=>{
    /* 和參加者回報用同一套規則（每位生命只算一次的項目、同一天重複等） */
    return E.checkLog({...ST,logs:ST.logs.filter(y=>y.id!==x.id)},u,{life:x.life,act,cat,date:dt},{admin:true})});
   const sync=()=>$("#dcw").style.display=$("#da").value==="event"?"":"none";sync();$("#da").onchange=sync}
- else if(d.edituser){const u=ST.users.find(y=>y.id===d.edituser),locked=ST.lives.some(l=>l.owner===u.id);
-  dialog("修改參加者",`<label class="f"><span>本名</span><input id="dn" value="${esc(u.name)}"></label><label class="f"><span>教會</span>${churchSel(u.church)}</label><label class="f"><span>身分${locked?"（已經有回報的人不能改身分；真的填錯請刪除帳號，讓本人重新註冊）":""}</span><select id="dr" ${locked?"disabled":""}><option ${u.role==="SS"?"selected":""}>SS</option><option ${u.role==="ST"?"selected":""}>ST</option></select></label><label class="f"><span>Email</span><input id="de" value="${esc(u.email)}"></label>`,"儲存",async r=>{
+ else if(d.edituser){const u=ST.users.find(y=>y.id===d.edituser);if(hasRec(u.id))return toast("已有回報，資料不能修改");
+  dialog("修改參加者",`<label class="f"><span>本名</span><input id="dn" value="${esc(u.name)}"></label><label class="f"><span>教會</span>${churchSel(u.church)}</label><label class="f"><span>身分</span><select id="dr"><option ${u.role==="SS"?"selected":""}>SS</option><option ${u.role==="ST"?"selected":""}>ST</option></select></label><label class="f"><span>Email</span><input id="de" value="${esc(u.email)}"></label>`,"儲存",async r=>{
    const patch={name:$("#dn").value.trim(),church:$("#dc").value,role:$("#dr").value,email:$("#de").value.trim().toLowerCase()};
    if(!patch.name)return {error:"本名不能空白"};if(!E.okEmail(patch.email))return {error:"Email 格式不對"};
    if(patch.name===u.name&&patch.church===u.church&&patch.role===u.role&&patch.email===u.email)return {error:"沒有改到任何東西"};
