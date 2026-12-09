@@ -119,10 +119,10 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{white-space:nowrap;flex:none
 <main id="main"></main>
 <div class="shade" id="shade"></div><div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="參加者詳細資料"></div>
 <div class="dialog" id="dialog" role="dialog" aria-modal="true"></div><div class="toast" id="toast"></div><button class="stale" id="stale">🔄 有新資料，點這裡更新</button>
-<script src="core.js?v=30"></script>
-<script src="config.js?v=30"></script>
-<script src="store.js?v=30"></script>
-<script src="store-cloud.js?v=30"></script>
+<script src="core.js?v=31"></script>
+<script src="config.js?v=31"></script>
+<script src="store.js?v=31"></script>
+<script src="store-cloud.js?v=31"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST,SC,TAB="overview",OPEN=null,Q={church:"",role:"",q:"",sort:"score"};
@@ -332,7 +332,7 @@ function overlaps(ls){
   const k=a&&a.once?"o|"+x.act:"d|"+x.act+"|"+x.date+"|"+(x.cat||"");(G[k]||=[]).push(x)}
  for(const [k,g] of Object.entries(G)){if(new Set(g.map(x=>x.life)).size<2)continue;g.forEach(x=>mark[x.id]=g)}
  /* ST 活動分：同一位生命所有 ST 合計只算 3 次，兩位以上 ST 合計超過 3 次就要問清楚是誰帶的 */
- const ev=ls.filter(l=>U[l.owner].role==="ST").flatMap(l=>SC.filter(y=>y.life===l.id&&y.act==="event"&&y.p!==5));
+ const ev=ls.filter(l=>U[l.owner].role==="ST"&&l.src==="外部").flatMap(l=>SC.filter(y=>y.life===l.id&&y.act==="event"&&y.p!==5));
  if(ev.length>3&&new Set(ev.map(x=>x.life)).size>1)ev.forEach(x=>mark[x.id]||=ev);
  return mark;
 }
@@ -385,7 +385,7 @@ function auditTab(){
  AUDIT_DESC=desc;
  const A=auditRows();
  return `<h2>異動紀錄</h2><div class="sub">每一次新增、刪除、修改都會留下來。</div>
- <div class="filters"><input id="aq" placeholder="搜尋人名、動作、原因" value="${esc(AQ)}"><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="aboss" ${ABOSS?"checked":""}> 只看主辦的修改</label><span class="count">${A.length} 筆</span><button class="btn light" id="csvAudit">⬇ 匯出 CSV${AQ||ABOSS?"（目前篩選）":""}</button></div>
+ <div class="filters"><input id="aq" placeholder="搜尋人名、動作、原因" value="${esc(AQ)}"><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="aboss" ${ABOSS?"checked":""}> 只看主辦的修改</label><span class="count">${A.length} 筆${A.length>500?"（畫面只列最新 500 筆，全部請匯出 CSV）":""}</span><button class="btn light" id="csvAudit">⬇ 匯出 CSV${AQ||ABOSS?"（目前篩選）":""}</button></div>
  ${A.length?`<div class="tbl"><table><thead><tr><th>時間</th><th>誰</th><th>動作</th><th>內容</th><th>原因</th></tr></thead><tbody>${A.slice(0,500).map(a=>`<tr><td style="white-space:nowrap">${fmtTime(a.at)}</td><td>${esc(a.actor)}</td><td style="white-space:nowrap">${esc(a.action)}</td><td>${desc(a)}</td><td>${esc(a.reason||"")}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">還沒有紀錄</div>`}`;
 }
 
@@ -402,7 +402,7 @@ const churchSel=(v)=>`<select id="dc">${Object.entries(E.CHURCHES).map(([z,cs])=
 
 /* ---------- CSV ---------- */
 function download(name,rows){
- const csv="﻿"+rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");
+ const csv="﻿"+rows.map(r=>r.map(v=>`"${(typeof v!=="number"&&/^[=+\-@\t\r]/.test(String(v??""))?"'":"")+String(v??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=name;a.click();
 }
 
