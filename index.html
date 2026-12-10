@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="town.css?v=33">
+<link rel="stylesheet" href="town.css?v=34">
 </head>
 <body>
 <div class="phone" id="phone">
@@ -21,10 +21,10 @@
  <div class="toast" id="toast" role="status" aria-live="polite"></div>
  <div class="modal" id="modal" role="alertdialog" aria-modal="true"></div>
 </div>
-<script src="core.js?v=33"></script>
-<script src="config.js?v=33"></script>
-<script src="store.js?v=33"></script>
-<script src="store-cloud.js?v=33"></script>
+<script src="core.js?v=34"></script>
+<script src="config.js?v=34"></script>
+<script src="store.js?v=34"></script>
+<script src="store-cloud.js?v=34"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST=null,ME=null,SC=[];
@@ -94,7 +94,7 @@ function authForm(){
  <div class="field"><span>我是</span><div class="seg"><button data-role="SS" class="${role==="SS"?"on":""}">SS 學生</button><button data-role="ST" class="${role==="ST"?"on":""}">ST 教師</button></div></div>
  <div class="hint" id="ih"></div><button class="cta" id="enter">註冊，走進小鎮 ✨</button></div>`
  :`<div class="step"><label class="field"><span>註冊時的 Email</span><input id="em" type="email" inputmode="email" placeholder="例如：xiaohua@gmail.com" autocomplete="email"></label>
- <div id="wel"></div><div class="hint" id="ih"></div><button class="cta" id="enter">登入，走進小鎮 ✨</button>
+ <div class="hint" id="ih"></div><button class="cta" id="enter">登入，走進小鎮 ✨</button>
  ${db.mode==="local"?`<p style="font-size:12px;color:var(--mute);margin-top:10px">測試版示範帳號：demo@example.com</p>`:""}</div>`;
 }
 function intro(){
@@ -287,12 +287,6 @@ function maybeGoal(from){
 
 /* ======== 事件 ======== */
 let busy=false;
-document.addEventListener("input",async e=>{
- if(e.target.id==="em"&&mode==="login"){
-  const a=await db.peek(e.target.value);
-  $("#wel").innerHTML=a?`<div class="welcome">👋 歡迎回來，<b>${esc(a.name)}</b><br><span style="color:var(--mute)">${esc(a.church)}・${a.role}</span></div>`:"";
- }
-});
 document.addEventListener("change",e=>{
  if(e.target.id==="dt"){F.date=e.target.value;F.otherSet=true;summary()}
 });
@@ -325,7 +319,7 @@ document.addEventListener("click",async e=>{
   }
   busy=true;r=await db.login(em);busy=false;
   if(r.error)return say(r.error);
-  ME=r.user;await refresh();enterTown();
+  ME=r.user;await refresh();enterTown();toast(`👋 歡迎回來，<b>${esc(ME.name)}</b>（${esc(ME.church)}・${ME.role}）`);
  }
  else if(b.id==="snd"){sound=!sound;localStorage.setItem("evangel-sound",sound?"1":"0");b.textContent=sound?"🔔":"🔕";b.classList.toggle("off",!sound);chime()}
  else if(b.id==="acct")stepAcct();

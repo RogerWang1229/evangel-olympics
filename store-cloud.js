@@ -35,7 +35,6 @@
     setBoss(n) { bossName = String(n || "").trim(); },
 
     /* ---------- 參加者 ---------- */
-    async peek(email) { const r = await rpc("ev_peek", { p_email: String(email || "") }); return r && !r.error ? r : null; },
     async register(d) {
       const r = await rpc("ev_register", { p_email: d.email, p_name: d.name, p_church: d.church, p_role: d.role });
       if (r.user) { localStorage.setItem(SESSION, JSON.stringify({ id: r.user.id, token: r.user.token })); delete r.user.token; }
