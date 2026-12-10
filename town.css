@@ -324,3 +324,23 @@ button{cursor:pointer;background:none;border:0}
 @keyframes gA{0%,44%{opacity:1}50%,92%{opacity:0}100%{opacity:1}}
 @keyframes gB{0%,44%{opacity:0}50%,92%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.g-rise,.g-win,.g-plus,.g-sled,.g-tap,.g-gone,.g-a,.g-b{animation:none!important}.g-b{display:none}}
+
+/* ======== 電腦版：不顯示手機框，寬一點、滿高，抽屜改成畫面中間的對話框 ======== */
+.town{height:auto;aspect-ratio:372/150}
+#home .sky{height:auto;min-height:calc(168px + min(390px,100vw)*150/372)}
+@media(min-width:900px){
+ body{background:radial-gradient(ellipse at 50% 0,#13285a,#05091a 70%)}
+ .phone{width:640px;height:100dvh;border:0;border-radius:0;box-shadow:0 0 0 1px #ffffff10,0 0 120px #000}
+ #home .sky{min-height:calc(168px + 640px*150/372)}
+ #home .pts{font-size:54px}
+ #home .body{padding:10px 28px 40px}
+ .life{padding:16px 18px}
+ .sheet{left:50%;right:auto;bottom:auto;top:50%;width:min(540px,92%);max-height:84%;border-radius:22px;padding:22px 26px 26px;
+  transform:translate(-50%,-46%) scale(.96);opacity:0;transition:transform .3s var(--spring),opacity .2s,visibility 0s .3s;box-shadow:0 30px 80px #000a}
+ .sheet.open{transform:translate(-50%,-50%);opacity:1;transition:transform .3s var(--spring),opacity .2s,visibility 0s}
+ .sheet .grab{display:none}
+ #intro{padding:48px 80px 36px}
+ #intro .art{margin:12px -80px 4px}
+ .toast{left:50%;right:auto;width:440px;margin-left:-220px}
+ .modal .box{max-width:440px}
+}
