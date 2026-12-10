@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="town.css?v=36">
+<link rel="stylesheet" href="town.css?v=37">
 </head>
 <body>
 <div class="phone" id="phone">
@@ -22,10 +22,10 @@
  <div class="toast" id="toast" role="status" aria-live="polite"></div>
  <div class="modal" id="modal" role="alertdialog" aria-modal="true"></div>
 </div>
-<script src="core.js?v=36"></script>
-<script src="config.js?v=36"></script>
-<script src="store.js?v=36"></script>
-<script src="store-cloud.js?v=36"></script>
+<script src="core.js?v=37"></script>
+<script src="config.js?v=37"></script>
+<script src="store.js?v=37"></script>
+<script src="store-cloud.js?v=37"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST=null,ME=null,SC=[];
@@ -115,7 +115,7 @@ function enterTown(){
 
 /* ======== 首頁 ======== */
 /* 雪橇的位置：滿分時停在 🎁 左邊，不要蓋住禮物 */
-const pos=s=>22+Math.min(1,s/E.GOAL)*Math.max(150,($("#phone")?.clientWidth||375)-162);
+const pos=s=>22+Math.min(1,s/E.GOAL)*Math.max(150,($("#home .sky")?.clientWidth||$("#phone")?.clientWidth||375)-162);
 function home(riseId,from){
  $("#phone").scrollTop=0;
  const sc=myScore(),left=Math.max(0,E.GOAL-sc),L=mine(),tg=E.together(ST),closed=E.closed();
@@ -136,6 +136,8 @@ function home(riseId,from){
   return `<h3 style="margin-top:22px"><span>其他分數</span><span style="font-size:13px">${ME.role==="ST"?"有問題可以問主辦":"有問題可以問教會的 ST"}</span></h3>${A.map(a=>`<div class="adj${a.deleted?" off":""}"><div><b>${a.kind==="期初"?"📋 之前在表單回報的分數":"✏️ 主辦調整"}</b>${a.reason?`<span>${esc(a.reason)}</span>`:""}${a.deleted?`<span>主辦已撤回，不列入計分</span>`:""}</div><b class="n">${a.deleted?"+0":(a.points>0?"+":"")+a.points}</b></div>`).join("")}`})()}
  <div class="together">🎄 大家一起邀請了 <span class="n">${tg.lives}</span> 位生命<br>其中 <span class="n">${tg.xmas}</span> 位來過聖誕活動</div></div>`;
  snow($("#home .sky"),26);
+ /* 雪橇位置看小鎮的寬度（電腦版小鎮在左欄），畫好後再校正一次 */
+ if(from==null){const s=$("#sleigh");if(s){s.style.transition="none";s.style.left=pos(sc)+"px";s.offsetWidth;s.style.transition=""}}
  if(from!=null)requestAnimationFrame(()=>requestAnimationFrame(()=>{const s=$("#sleigh");if(s)s.style.left=pos(sc)+"px"}));
 }
 const sleighX=()=>parseFloat($("#sleigh")?.style.left)||22;
