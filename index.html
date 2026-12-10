@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="town.css?v=34">
+<link rel="stylesheet" href="town.css?v=35">
 </head>
 <body>
 <div class="phone" id="phone">
@@ -18,13 +18,14 @@
  <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
  <div class="screen" id="scene"></div>
  <div class="screen" id="goal"></div>
+ <div class="screen" id="guide" role="dialog" aria-modal="true" aria-label="使用教學"></div>
  <div class="toast" id="toast" role="status" aria-live="polite"></div>
  <div class="modal" id="modal" role="alertdialog" aria-modal="true"></div>
 </div>
-<script src="core.js?v=34"></script>
-<script src="config.js?v=34"></script>
-<script src="store.js?v=34"></script>
-<script src="store-cloud.js?v=34"></script>
+<script src="core.js?v=35"></script>
+<script src="config.js?v=35"></script>
+<script src="store.js?v=35"></script>
+<script src="store-cloud.js?v=35"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST=null,ME=null,SC=[];
@@ -109,7 +110,7 @@ function intro(){
 }
 function enterTown(){
  home(null,22);$("#intro").classList.add("leave");
- setTimeout(()=>{$("#intro").style.display="none";count(0,myScore())},700);
+ setTimeout(()=>{$("#intro").style.display="none";count(0,myScore());maybeGuide(900)},700);
 }
 
 /* ======== 首頁 ======== */
@@ -147,6 +148,7 @@ const pushBack=()=>{if(!PUSHED){PUSHED=true;history.pushState({layer:1},"")}};
 const popBack=()=>{if(PUSHED){PUSHED=false;history.back()}};
 window.addEventListener("popstate",()=>{if(!PUSHED)return;PUSHED=false;
  if($("#modal").classList.contains("on"))shut();
+ if($("#guide").classList.contains("on")){$("#guide").classList.remove("on");if(ME)localStorage.setItem(guideKey(),"1")}
  if(sceneDone)endScene();else if($("#goal").classList.contains("on"))$("#goal").classList.remove("on");
  if($("#sheet").classList.contains("open"))$("#sheet").classList.remove("open"),$("#shade").classList.remove("open")});
 function open(html,dir){pushBack();$("#sheet").innerHTML=`<div class="grab"></div><div class="step ${dir==="back"?"fromL":""}">${html}</div>`;$("#sheet").classList.add("open");$("#shade").classList.add("open");$("#sheet").scrollTop=0}
@@ -211,6 +213,7 @@ function stepNew(warn){
 }
 function stepAcct(){
  open(`<h4>${esc(ME.name)}</h4><div class="sub">${esc(ME.church)}・${ME.role==="SS"?"SS 學生":"ST 教師"}・${esc(ME.email)}</div>
+ <button class="menuBtn" id="guide2">🎬 看使用教學</button>
  <button class="menuBtn" id="help2">📋 怎麼算分</button>
  <button class="menuBtn" id="out">🚪 登出（換別的帳號）</button>
  <p class="note" style="margin-top:14px">名字、教會或身分填錯了，請告訴主辦幫你改，分數不會不見。</p>`);
@@ -265,6 +268,29 @@ function chime(notes=[1568,1976,2349]){
  if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
  notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.12;o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+1.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.3)})}catch(e){}
 }
+/* 使用教學：第一次進小鎮自動播一次，帳號選單可以再看 */
+const gHouse=(cls,win)=>`<g transform="translate(118 64)"><g class="${cls}"><rect x="38" y="4" width="10" height="22" fill="#5a2a3a"/><rect x="6" y="40" width="52" height="44" fill="#3b2b5a"/><path d="M0 42 L32 12 L64 42Z" fill="#7a1f3d"/><path d="M0 42 L32 12 L64 42" stroke="#fff" stroke-width="5" fill="none" stroke-linejoin="round"/>
+ ${["a","b","c"].map((k,j)=>`<rect class="${win?"g-win "+k:""}" x="${11+j*15}" y="50" width="11" height="12" rx="1.5" fill="${win?"#ffd35a":"#1b1430"}"/>`).join("")}<rect x="26" y="66" width="12" height="18" rx="2" fill="#1b1430"/></g></g>`;
+const gSnow=`<defs><linearGradient id="gsn" x1="0" y1="0" x2="0" y2="1"><stop offset=".6" stop-color="#f4f8ff"/><stop offset="1" stop-color="#f4f8ff" stop-opacity="0"/></linearGradient></defs><path d="M-40 150 Q80 128 160 142 T340 134 V200 H-40Z" fill="#dfe9fb" opacity=".9"/><path d="M-40 166 Q110 152 200 164 T340 158 V200 H-40Z" fill="url(#gsn)"/>`;
+const GUIDE=[
+ {art:`<svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${gSnow}${gHouse("g-rise",false)}</svg>`,t:"邀請到一位生命",p:"按<b>「＋ 邀請到一位新的生命」</b>，填他的名字和學校，小鎮就會幫他蓋一棟小屋"},
+ {art:`<svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${gSnow}${gHouse("",true)}<text class="g-plus" x="206" y="70" font-size="26" fill="#ffd35a">+10</text></svg>`,t:"一起做了什麼，就回報",p:"點小屋，選這次做了什麼、哪一天。送出前會先告訴你這筆幾分，窗戶也會亮起來"},
+ {art:`<svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M30 120 H238" stroke="#ffffff55" stroke-width="3" stroke-dasharray="8 8" stroke-linecap="round"/><g class="g-sled"><g transform="translate(4 80)">${sleigh}</g></g><text x="244" y="130" font-size="30">🎁</text><text x="30" y="160" font-size="14" fill="#9fb6e0">0 分</text><text x="270" y="160" font-size="14" fill="#9fb6e0" text-anchor="end">50 分</text></svg>`,t:"累積到 50 分",p:"分數越多，雪橇離禮物越近。每一項怎麼算分，按右上角<b>「怎麼算分」</b>隨時看得到"},
+ {art:`<div class="gcard"><div class="gt">已回報的紀錄・填錯可以刪掉</div><div class="grow g-gone"><span>12/6（日）　🔔 教會活動</span><b>+2</b><span class="gdel g-tap">刪除</span></div><div class="grow"><span>12/5（六）　📘 生命聽課</span><b>+10</b><span class="gdel">刪除</span></div><div class="gsum"><span class="g-a">總分 32 分</span><span class="g-b">刪掉了，總分自動重算成 30 分</span></div></div>`,t:"填錯了就刪掉重報",p:"沒有「修改」。點小屋，在紀錄旁按<b>「刪除」</b>，再重報一次就好，分數會自動重算"},
+];
+let G=0;
+const guideKey=()=>"evangel-guide-"+ME.id;
+function drawGuide(){
+ const g=GUIDE[G],last=G===GUIDE.length-1;
+ $("#guide").innerHTML=`<button class="gskip" data-gskip>略過 ›</button>${stars(20)}<div class="gstage">${g.art}</div>
+ <div class="gtext"><div class="gnum">${G+1} / ${GUIDE.length}</div><h2>${g.t}</h2><p>${g.p}</p></div>
+ <div class="gdots">${GUIDE.map((_,i)=>`<button data-gdot="${i}" class="${i===G?"on":""}" aria-label="第 ${i+1} 步"></button>`).join("")}</div>
+ <div class="gbtns">${G?'<button class="gprev" data-gprev>上一步</button>':""}<button class="cta" data-gnext>${last?"開始使用":"下一步"}</button></div>`;
+}
+function guide(){G=0;drawGuide();pushBack();requestAnimationFrame(()=>$("#guide").classList.add("on"));setTimeout(()=>$("#guide [data-gnext]")?.focus(),400)}
+function endGuide(){if(!$("#guide").classList.contains("on"))return;$("#guide").classList.remove("on");popBack();if(ME)localStorage.setItem(guideKey(),"1")}
+const maybeGuide=(wait=0)=>{if(ME&&!localStorage.getItem(guideKey()))setTimeout(guide,wait)};
+
 /* 所有刪除都經過這個確認視窗 */
 let onOk=null;
 function ask(title,body,ok,fn,o={}){$("#modal").innerHTML=`<div class="box"><h5>${title}</h5><p>${body}</p><div class="btns"><button data-no>${o.no||"取消"}</button><button class="${o.safe?"safe":"danger"}" data-ok>${ok}</button></div></div>`;onOk=fn;$("#modal").classList.add("on");setTimeout(()=>$("#modal [data-no]")?.focus(),50)}
@@ -293,7 +319,7 @@ document.addEventListener("change",e=>{
 document.addEventListener("keydown",e=>{
  if(e.key==="Enter"&&["em","nm"].includes(e.target.id))$("#enter")?.click();
  if(e.key==="Enter"&&["ln","ls"].includes(e.target.id))$("#mk")?.click();
- if(e.key==="Escape"){if($("#modal").classList.contains("on"))shut();else if(sceneDone)endScene();else if($("#goal").classList.contains("on")){$("#goal").classList.remove("on");popBack()}else close()}
+ if(e.key==="Escape"){if($("#guide").classList.contains("on"))endGuide();else if($("#modal").classList.contains("on"))shut();else if(sceneDone)endScene();else if($("#goal").classList.contains("on")){$("#goal").classList.remove("on");popBack()}else close()}
 });
 document.addEventListener("click",async e=>{
  if(e.target.id==="modal"){shut();return}
@@ -323,6 +349,11 @@ document.addEventListener("click",async e=>{
  }
  else if(b.id==="snd"){sound=!sound;localStorage.setItem("evangel-sound",sound?"1":"0");b.textContent=sound?"🔔":"🔕";b.classList.toggle("off",!sound);chime()}
  else if(b.id==="acct")stepAcct();
+ else if(b.id==="guide2"){close();setTimeout(guide,350)}
+ else if(d.gnext!==undefined){if(G<GUIDE.length-1){G++;drawGuide();$("#guide [data-gnext]")?.focus()}else endGuide()}
+ else if(d.gprev!==undefined){G=Math.max(0,G-1);drawGuide()}
+ else if(d.gdot!==undefined){G=+d.gdot;drawGuide()}
+ else if(d.gskip!==undefined)endGuide();
  else if(b.id==="help"||b.id==="help2")stepHelp();
  else if(d.closesheet!==undefined)close();
  else if(b.id==="out"){close();await db.logout();ME=null;$("#home").innerHTML="";mode="login";role="";intro()}
@@ -396,7 +427,7 @@ document.addEventListener("input",e=>{if(["ln","ls"].includes(e.target.id)&&F.wa
 
 /* 關起來的視窗不讓鍵盤和讀屏摸到 */
 const hideWhenOff=(id,on)=>{const el=$(id),f=()=>el.inert=!el.classList.contains(on);f();new MutationObserver(f).observe(el,{attributes:true,attributeFilter:["class"]})};
-hideWhenOff("#sheet","open");hideWhenOff("#modal","on");hideWhenOff("#scene","on");hideWhenOff("#goal","on");
+hideWhenOff("#sheet","open");hideWhenOff("#modal","on");hideWhenOff("#scene","on");hideWhenOff("#goal","on");hideWhenOff("#guide","on");
 
 /* 別的分頁（例如主辦後台）改了資料 */
 /* 同一個瀏覽器的另一個分頁換了帳號（登入、登出）：這頁自動重新整理，避免紀錄記到別人名下 */
@@ -405,7 +436,7 @@ db.onChange(async()=>{if(!ME)return;await refresh();if(!$("#sheet").classList.co
 
 (async()=>{
  ME=await db.me();
- if(ME){await refresh();$("#intro").style.display="none";home(null)}
+ if(ME){await refresh();$("#intro").style.display="none";home(null);maybeGuide(600)}
  else{await refresh();intro()}
 })();
 </script>

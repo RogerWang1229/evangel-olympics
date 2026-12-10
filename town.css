@@ -277,3 +277,50 @@ button{cursor:pointer;background:none;border:0}
 
 /* round 3 */
 #scene .msg h2{overflow-wrap:anywhere;padding:0 18px}
+
+/* ======== 使用教學（第一次進小鎮自動播，帳號選單可再看） ======== */
+#guide{z-index:62;background:linear-gradient(#050d24,#13285a 70%,#29467d);opacity:0;pointer-events:none;transition:opacity .4s;display:flex;flex-direction:column;padding:52px 24px 24px;text-align:center}
+#guide.on{opacity:1;pointer-events:auto}
+#guide .gskip{position:absolute;right:16px;top:16px;font-size:14px;color:var(--mute);z-index:2;padding:6px}
+.gstage{position:relative;height:230px;margin:0 -24px;display:flex;align-items:center;justify-content:center}
+.gstage>svg{width:100%;height:100%}
+.gtext{margin-top:10px;animation:gIn .5s var(--spring) both}
+.gnum{font-family:var(--num);font-size:13px;color:var(--mute)}
+#guide h2{font-family:var(--title);font-size:28px;color:var(--gold);margin:4px 0 8px}
+#guide p{font-size:16px;line-height:1.7;color:#dfe8ff;text-wrap:balance}
+#guide p b{color:#fff}
+.gdots{display:flex;gap:8px;justify-content:center;margin-top:auto;padding-top:16px}
+.gdots button{width:8px;height:8px;border-radius:4px;background:#ffffff40;padding:0;transition:width .3s,background .3s}
+.gdots button.on{width:22px;background:var(--gold)}
+.gbtns{display:flex;gap:10px;align-items:center}
+.gbtns .cta{flex:1;margin-top:14px}
+.gprev{padding:16px 14px 10px;color:#dfe8ff;font-size:16px}
+@keyframes gIn{from{opacity:0;transform:translateY(14px)}}
+/* 1 蓋小屋 */
+.g-rise{transform-box:fill-box;transform-origin:50% 100%;animation:gRise 3.4s var(--spring) infinite}
+@keyframes gRise{0%{transform:translateY(60px) scale(.5);opacity:0}25%,88%{transform:none;opacity:1}100%{transform:none;opacity:0}}
+/* 2 點燈 */
+.g-win{animation:gLit 4s infinite}
+.g-win.b{animation-delay:.5s}.g-win.c{animation-delay:1s}
+@keyframes gLit{0%,12%{fill:#1b1430}22%,90%{fill:#ffd35a}100%{fill:#1b1430}}
+.g-plus{animation:gPlus 4s infinite;font-family:var(--num);font-weight:700}
+@keyframes gPlus{0%,15%{opacity:0;transform:translateY(12px)}28%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-16px)}}
+/* 3 雪橇 */
+.g-sled{animation:gSled 4.5s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes gSled{0%{transform:translateX(0)}70%,100%{transform:translateX(146px)}}
+/* 4 刪除重報 */
+.gcard{width:290px;background:#fbfcff;color:#14213d;border-radius:18px;padding:10px 14px;text-align:left;font-size:14px}
+.gcard .gt{font-size:12px;color:#6b7591;margin:2px 0 4px}
+.grow{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #eceff6}
+.grow span{flex:1}.grow b{color:var(--pine);font-family:var(--num)}
+.gdel{flex:none!important;font-size:13px;color:#c4112f;padding:3px 8px;border-radius:8px}
+.g-tap{animation:gTap 4.4s infinite}
+@keyframes gTap{0%,18%{background:transparent}24%,32%{background:#c4112f22}38%,100%{background:transparent}}
+.g-gone{overflow:hidden;animation:gGone 4.4s infinite}
+@keyframes gGone{0%,38%{opacity:1;max-height:44px}48%,92%{opacity:0;max-height:0;padding:0;border-color:transparent}100%{opacity:1;max-height:44px}}
+.gsum{margin-top:6px;font-size:13px;color:#6b7591;position:relative;height:20px}
+.gsum span{position:absolute;left:0;right:0}
+.g-a{animation:gA 4.4s infinite}.g-b{opacity:0;animation:gB 4.4s infinite}
+@keyframes gA{0%,44%{opacity:1}50%,92%{opacity:0}100%{opacity:1}}
+@keyframes gB{0%,44%{opacity:0}50%,92%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.g-rise,.g-win,.g-plus,.g-sled,.g-tap,.g-gone,.g-a,.g-b{animation:none!important}.g-b{display:none}}
