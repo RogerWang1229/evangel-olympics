@@ -110,14 +110,63 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{white-space:nowrap;flex:none
 @media(max-width:900px){.kpis{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.kpis .xmas{grid-column:1/-1}main,header{padding-left:14px;padding-right:14px}.tools{position:static;margin-top:10px}.drawer{padding:18px 14px 60px}}
 @media(max-width:560px){.kpi b{font-size:28px}.bars .row{grid-template-columns:90px 1fr 32px}}
 .fRow{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.fRow>div:first-child{flex:0 0 150px}.fRow>div:last-child{flex:1 1 220px;min-width:0}
+/* ======== 後台教學 ======== */
+.guide{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#0a1838cc;opacity:0;pointer-events:none;transition:opacity .25s;padding:20px}
+.guide.on{opacity:1;pointer-events:auto}
+.guide .gbox{position:relative;width:min(620px,100%);background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 30px 80px #0006}
+.gstage{position:relative;height:250px;background:linear-gradient(#071027,#163463);display:grid;place-items:center;overflow:hidden}
+.gstage .snowline{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#fff 1px,transparent 1.5px),radial-gradient(#fff 1px,transparent 1.5px);background-size:60px 60px,90px 90px;background-position:0 0,30px 40px;opacity:.2}
+.gwin{position:relative;width:min(440px,calc(100% - 24px));background:var(--bg);border-radius:12px;padding:12px;box-shadow:0 14px 40px #0007;font-size:12px;text-align:left}
+.gbody{padding:20px 26px 22px}
+.gnum{font-family:var(--num);font-size:12px;color:var(--mute)}
+.gbody h5{font-family:var(--title);font-size:24px;margin:2px 0 8px}
+.gbody p{font-size:15px;line-height:1.75;color:var(--ink2)}
+.gbody p b{color:var(--ink)}
+.gfoot{display:flex;align-items:center;gap:10px;margin-top:18px}
+.gdots{display:flex;gap:6px;flex:1}
+.gdots button{width:8px;height:8px;border-radius:4px;background:#d5dbe8;padding:0;transition:width .3s,background .3s}
+.gdots button.on{width:22px;background:var(--ink)}
+.gskip{position:absolute;right:14px;top:12px;color:#cfe0ff;font-size:13px;z-index:2;padding:4px 6px}
+.gk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gk div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.gk span{display:block;color:var(--mute);font-size:11px}.gk b{font-family:var(--num);font-size:22px}
+.gt{display:flex;gap:2px;margin-bottom:8px}.gt span{padding:5px 9px;border-radius:8px 8px 0 0;background:#dfe6f3;color:var(--ink2)}.gt span.on{background:#fff;color:var(--ink);font-weight:700}
+.gt .badge{display:inline-block;min-width:16px;padding:0 4px;border-radius:8px;background:var(--berry);color:#fff;font-size:10px;margin-left:3px;text-align:center}
+.gr{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin-top:5px}
+.gr span{flex:1}.gr b{font-family:var(--num)}
+.gdraw{position:absolute;top:8px;right:8px;bottom:8px;width:200px;background:#fff;border-radius:10px;box-shadow:-10px 0 24px #0003;padding:10px;display:flex;flex-direction:column;gap:6px}
+.gdraw .btn{text-align:center}
+.gcur{position:absolute;width:16px;height:16px;border-radius:50%;background:#ffd35a;box-shadow:0 0 0 4px #ffd35a55;pointer-events:none}
+.gtwo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gtwo>div{background:#fff;border-radius:10px;border:1px solid var(--line);padding:10px}
+.gtwo h6{font-size:12px;margin-bottom:6px}.gtwo .btn{display:block;text-align:center;margin-top:6px}
+/* 動畫 */
+.a-pulse{animation:aPulse 2.4s infinite}
+@keyframes aPulse{0%,100%{box-shadow:0 0 0 0 #ffd35a00}50%{box-shadow:0 0 0 4px #ffd35a}}
+.a-cur1{animation:aCur1 4s infinite}
+@keyframes aCur1{0%{left:60px;top:150px;opacity:0}15%{opacity:1}45%,60%{left:350px;top:52px;transform:scale(1)}52%{transform:scale(.7)}100%{left:350px;top:52px;opacity:0}}
+.a-row{animation:aRow 4.4s infinite}
+@keyframes aRow{0%,25%{background:#fff}32%,100%{background:#fff8dc}}
+.a-draw{animation:aDraw 4.4s cubic-bezier(.2,.9,.3,1) infinite}
+@keyframes aDraw{0%,30%{transform:translateX(230px)}42%,92%{transform:none}100%{transform:translateX(230px)}}
+.a-badge{animation:aBadge 1.6s infinite}
+@keyframes aBadge{50%{transform:scale(1.35)}}
+.a-strike{animation:aStrike 4.4s infinite}
+@keyframes aStrike{0%,40%{opacity:1}55%,92%{opacity:.25;text-decoration:line-through}100%{opacity:1}}
+.a-ok{opacity:0;animation:aOk 4.4s infinite}
+@keyframes aOk{0%,55%{opacity:0}65%,92%{opacity:1}100%{opacity:0}}
+.a-in{opacity:0;animation:aIn 4.8s infinite}.a-in.d2{animation-delay:.6s}.a-in.d3{animation-delay:1.2s}
+@keyframes aIn{0%{opacity:0;transform:translateY(8px)}12%,85%{opacity:1;transform:none}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.guide *{animation:none!important;opacity:1!important}.gcur{display:none}}
 </style>
 </head>
 <body>
 <header><div class="snowline"></div><h1>🎄 傳道奧林匹克<small>主辦後台</small></h1>
- <div class="tools"><button id="csvPeople">⬇ 參加者分數 CSV</button><button id="csvLogs">⬇ 全部紀錄 CSV</button></div>
+ <div class="tools"><button id="guideBtn">🎬 教學</button><button id="csvPeople">⬇ 參加者分數 CSV</button><button id="csvLogs">⬇ 全部紀錄 CSV</button></div>
  <nav id="nav"></nav></header>
 <main id="main"></main>
 <div class="shade" id="shade"></div><div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="參加者詳細資料"></div>
+<div class="guide" id="guide" role="dialog" aria-modal="true" aria-label="後台使用教學"></div>
 <div class="dialog" id="dialog" role="dialog" aria-modal="true"></div><div class="toast" id="toast"></div><button class="stale" id="stale">🔄 有新資料，點這裡更新</button>
 <script src="core.js?v=35"></script>
 <script src="config.js?v=35"></script>
@@ -172,7 +221,7 @@ function nav(){
 }
 async function render(){
  if(db.mode==="cloud"&&!db.adminOk())return gate("密碼已失效，請重新輸入");
- $(".tools").style.display="";STALE=false;$("#stale")?.classList.remove("on");await refresh();nav();
+ $(".tools").style.display="";if(!AGAUTO&&!localStorage.getItem(AGK)){AGAUTO=1;setTimeout(adminGuide,500)}STALE=false;$("#stale")?.classList.remove("on");await refresh();nav();
  const demo=await db.hasDemo();
  const top=(demo?`<div class="demo">🧪 目前有示範資料（虛構人物），正式開始前請清除。<button id="clearDemo">清除示範資料</button></div>`:"")+(db.mode==="local"?`<div class="demo" style="background:#e8eefc;color:#23397a">💾 測試版：資料只存在這台電腦的瀏覽器。正式上線會改成雲端資料庫，後台用主辦自己設的密碼登入。</div>`:`<div class="demo" style="background:#e6f4ea;color:#1d5a32">☁️ 雲端資料庫・每 20 秒自動檢查新資料<button id="alogout" style="background:#1d5a32">登出後台</button></div>`);
  $("#main").innerHTML=top+({overview,people:peopleTab,lives:livesTab,follow,trash:trashTab,audit:auditTab})[TAB]();
@@ -406,6 +455,36 @@ function download(name,rows){
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=name;a.click();
 }
 
+/* ---------- 後台教學：第一次進後台自動播一次，右上角「教學」可以再看 ---------- */
+const AG=[
+ {t:"總覽：先看大局",p:"有多少人參加、邀請了幾位生命、幾位來過聖誕活動。<br>點<b>「達成 50 分 ›」</b>直接看名單；右上角可以<b>匯出 CSV</b>。",
+  art:`<div class="gwin"><div class="gk"><div><span>來過聖誕活動的生命</span><b>6</b></div><div><span>邀請到的生命</span><b>10</b></div><div class="a-pulse"><span>達成 50 分 ›</span><b>3</b></div></div><div class="gr" style="margin-top:8px"><span>每天的回報</span><span style="flex:3;height:28px;background:linear-gradient(90deg,#c4112f 0 8%,transparent 8% 12%,#3b5bab 12% 20%,transparent 20% 26%,#3b5bab 26% 40%,transparent 40% 46%,#c4112f 46% 60%,transparent 60%);border-radius:4px"></span></div><i class="gcur a-cur1"></i></div>`},
+ {t:"參加者：點一列看細節",p:"在<b>參加者</b>分頁點任何一個人，右邊會打開他的生命和每一筆紀錄。<br>可以<b>修改</b>或<b>刪除</b>某一筆，也可以<b>加減分</b>（要寫原因，本人看得到）。",
+  art:`<div class="gwin" style="height:180px;overflow:hidden"><div class="gt"><span>總覽</span><span class="on">參加者</span><span>生命</span></div><div class="gr a-row"><span>王小華 <span class="tag ss">SS</span>・天民</span><b>32</b></div><div class="gr"><span>李老師 <span class="tag st">ST</span>・主愛</span><b>48</b></div><div class="gr"><span>陳同學 <span class="tag ss">SS</span>・信榮</span><b>12</b></div>
+  <div class="gdraw a-draw"><b style="font-family:var(--title);font-size:15px">王小華 <span class="tag ss">SS</span></b><span style="color:var(--mute)">32 分</span><span class="btn small">＋ 加減分</span><span class="btn light small">修改這筆</span><span class="btn light small" style="color:var(--berry)">刪掉這筆</span></div></div>`},
+ {t:"待確認：紅色數字要處理",p:"同一位生命被兩個人都報了同一件事，會出現在<b>待確認</b>。<br>先問清楚是誰帶的，把不該拿的那一邊<b>刪掉</b>；是不同的人就按<b>「是不同的人」</b>。",
+  art:`<div class="gwin"><div class="gt"><span>參加者</span><span>生命</span><span class="on">待確認<span class="badge a-badge" style="display:inline-block">2</span></span></div><div class="gr" style="display:block"><b style="font-family:var(--title);font-size:14px">小安・建國高中</b><div style="margin-top:6px">王小華 <span class="tag dup">📘 聽課 12/5 +10・重複</span></div><div style="margin-top:4px" class="a-strike">陳同學 <span class="tag dup">📘 聽課 12/5 +10・重複</span></div><div class="a-ok" style="margin-top:6px;color:var(--pine)">✓ 已處理，這一列會消失</div></div></div>`},
+ {t:"註冊資料填錯了",p:"參加者自己不能改註冊資料。<br><b>還沒回報</b>：在他的頁面按「修改資料」。<b>已經有回報</b>：只能刪除帳號，請本人重新註冊、重新回報（舊表單分數會自動對回去）。",
+  art:`<div class="gwin"><div class="gtwo"><div class="a-in"><h6>還沒有回報</h6><span style="color:var(--mute)">名字、教會、身分、Email 都能改</span><span class="btn light small">修改資料</span></div><div class="a-in d2"><h6>已經有回報</h6><span style="color:var(--mute)">資料不能改，紀錄要重報</span><span class="btn light small" style="color:var(--berry)">刪除帳號</span></div></div><div class="gr a-in d3" style="justify-content:center">刪掉後 Email 空出來，本人用正確資料重新註冊</div></div>`},
+ {t:"刪錯了可以救回來",p:"所有刪掉的東西都在<b>最近刪除</b>，按「復原」就回來、分數自動重算。<br>每一個動作（誰、何時、原因）都記在<b>異動紀錄</b>。",
+  art:`<div class="gwin"><div class="gt"><span>待確認</span><span class="on">最近刪除</span><span>異動紀錄</span></div><div class="gr a-in"><span>陳同學・小安・📘 聽課 12/5</span><span class="btn light small">復原</span></div><div class="gr a-in d2"><span style="color:var(--mute)">12/10 14:02</span><span>主辦 刪除紀錄・原因：王小華帶的</span></div><div class="gr a-in d3"><span style="color:var(--mute)">12/10 14:05</span><span>主辦 幫李老師 +5・原因：補登</span></div></div>`},
+];
+let AGI=0,AGAUTO=0;const AGK="evangel-admin-guide";
+function drawAG(){const g=AG[AGI],last=AGI===AG.length-1;
+ $("#guide").innerHTML=`<div class="gbox"><button class="gskip" data-agskip>略過 ›</button><div class="gstage"><div class="snowline"></div>${g.art}</div>
+ <div class="gbody"><div class="gnum">${AGI+1} / ${AG.length}</div><h5>${g.t}</h5><p>${g.p}</p>
+ <div class="gfoot"><div class="gdots">${AG.map((_,i)=>`<button data-agdot="${i}" class="${i===AGI?"on":""}" aria-label="第 ${i+1} 步"></button>`).join("")}</div>${AGI?'<button class="btn light" data-agprev>上一步</button>':""}<button class="btn" data-agnext>${last?"開始使用":"下一步"}</button></div></div></div>`}
+function adminGuide(){AGI=0;drawAG();$("#guide").classList.add("on");setTimeout(()=>$("#guide [data-agnext]")?.focus(),300)}
+function endAG(){$("#guide").classList.remove("on");localStorage.setItem(AGK,"1")}
+document.addEventListener("click",e=>{const b=e.target.closest("#guide button,#guideBtn");if(!b)return;const d=b.dataset;
+ if(b.id==="guideBtn")adminGuide();
+ else if(d.agnext!==undefined){if(AGI<AG.length-1){AGI++;drawAG();$("#guide [data-agnext]")?.focus()}else endAG()}
+ else if(d.agprev!==undefined){AGI--;drawAG()}
+ else if(d.agdot!==undefined){AGI=+d.agdot;drawAG()}
+ else if(d.agskip!==undefined)endAG();
+ e.stopPropagation()},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#guide").classList.contains("on")){endAG();e.stopPropagation()}},true);
+
 /* ---------- 事件 ---------- */
 document.addEventListener("click",async e=>{
  const b=e.target.closest("button,a,tr.click,#shade");if(!b)return;const d=b.dataset;
@@ -490,7 +569,7 @@ document.addEventListener("keydown",e=>{
 /* 別的分頁存了新資料：正在打字或開著對話框就先不要重畫，改顯示提示條 */
 let STALE=false;
 function busy(){const a=document.activeElement;return $("#dialog").classList.contains("on")||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
-const hideWhenOff=id=>{const el=$(id),f=()=>el.inert=!el.classList.contains("on");f();new MutationObserver(f).observe(el,{attributes:true,attributeFilter:["class"]})};hideWhenOff("#drawer");hideWhenOff("#dialog");
+const hideWhenOff=id=>{const el=$(id),f=()=>el.inert=!el.classList.contains("on");f();new MutationObserver(f).observe(el,{attributes:true,attributeFilter:["class"]})};hideWhenOff("#drawer");hideWhenOff("#dialog");hideWhenOff("#guide");
 db.onChange(()=>{if(!busy()){STALE=false;$("#stale").classList.remove("on");render();return}STALE=true;$("#stale").classList.add("on")});
 document.addEventListener("focusout",()=>setTimeout(()=>{if(STALE&&!busy())$("#stale").classList.add("on")},0));
 $("#stale").onclick=()=>{STALE=false;$("#stale").classList.remove("on");render()};
