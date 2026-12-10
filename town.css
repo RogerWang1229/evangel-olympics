@@ -328,17 +328,39 @@ button{cursor:pointer;background:none;border:0}
 /* ======== 電腦版：不顯示手機框，寬一點、滿高，抽屜改成畫面中間的對話框 ======== */
 .town{height:auto;aspect-ratio:372/150}
 #home .sky{height:auto;min-height:calc(168px + min(390px,100vw)*150/372)}
+.desk{display:none}
 @media(min-width:900px){
  .phone{width:100vw;height:100dvh;border:0;border-radius:0;box-shadow:none}
  /* 首頁：左邊小鎮固定，右邊清單 */
  #home{display:grid;grid-template-columns:min(560px,44%) 1fr;align-items:start}
  #home .sky{position:sticky;top:0;height:100dvh;min-height:500px}
- #home .pts{font-size:60px}
+ #home .pts{font-size:88px}
+ #home .pts small{font-size:20px}
+ #home .route{top:158px;border-top-width:3px}
+ #home .sleigh{top:122px}
+ #home .left{top:176px;font-size:19px}
  /* 分數和雪橇放在「上面按鈕」和「小鎮」之間的中段；視窗再矮也至少往下 40px，不會壓到帳號和按鈕 */
- #home .sky>.pts,#home .sky>.route,#home .sky>.sleigh,#home .sky>.left{translate:0 max(40px,(max(100dvh,500px) - min(560px,44vw)*150/372 - 240px)/2)}
+ #home .sky>.pts,#home .sky>.route,#home .sky>.sleigh,#home .sky>.left{translate:0 max(40px,(max(100dvh,500px) - min(560px,44vw)*150/372 - 270px)/2)}
  #home .body{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-content:start;padding:28px 40px 60px;min-height:100dvh;background:var(--night)}
  #home .body>*{grid-column:1/-1}
- #home .body>.life{grid-column:auto;margin:0;padding:18px}
+ #home .body>.life{grid-column:auto;margin:0;padding:22px 20px}
+ #home .life b{font-size:19px}#home .life span{font-size:13px}
+ #home .life .ic{width:48px;height:48px;font-size:25px}
+ /* 電腦版才有：最近的回報、怎麼算分 */
+ .desk{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:10px;align-items:start}
+ .dpanel{padding:18px 20px;border-radius:18px;background:var(--night2)}
+ .dpanel h4{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px;font-family:var(--title);font-weight:400;font-size:18px;color:#dfe8ff}
+ .dmore{font-size:13px;color:#9fb6e0;padding:4px 8px;border-radius:8px}.dmore:hover{background:#ffffff12;color:var(--gold)}
+ .drec{display:flex;align-items:center;gap:12px;width:100%;padding:9px 8px;border-radius:10px;text-align:left;font-size:14px;border-bottom:1px solid #ffffff10}
+ .drec:hover{background:#ffffff0d}
+ .drec .dd{width:96px;flex:none;white-space:nowrap;color:var(--mute);font-size:13px}
+ .drec .dt{flex:1;min-width:0;color:#dfe8ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .drec .dt b{margin-right:8px}
+ .drec .n{color:var(--gold);font-family:var(--num)}
+ .dempty{color:var(--mute);font-size:14px;line-height:1.6;padding:6px 0}
+ .dpanel .help{margin:0;color:#dfe8ff}
+ .dpanel .help td{border-bottom-color:#ffffff12;padding:9px 4px}
+ .dpanel .help td:last-child{color:var(--gold)}
  #home .body h3{font-size:22px;margin:6px 2px 4px}
  #home .addLife{max-width:420px}
  #home .together{max-width:560px}
