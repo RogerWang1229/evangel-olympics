@@ -332,11 +332,11 @@ button{cursor:pointer;background:none;border:0}
  .phone{width:100vw;height:100dvh;border:0;border-radius:0;box-shadow:none}
  /* 首頁：左邊小鎮固定，右邊清單 */
  #home{display:grid;grid-template-columns:min(560px,44%) 1fr;align-items:start}
- #home .sky{position:sticky;top:0;height:100dvh;min-height:0}
+ #home .sky{position:sticky;top:0;height:100dvh;min-height:500px}
  #home .pts{font-size:60px}
- /* 分數和雪橇往下移到天空中段，不要全擠在上面 */
- #home .sky>.pts,#home .sky>.route,#home .sky>.sleigh,#home .sky>.left{translate:0 calc(50dvh - 300px)}
- #home .body{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-content:start;padding:28px 40px 60px;min-height:100dvh;background:var(--night)}
+ /* 分數和雪橇放在「上面按鈕」和「小鎮」之間的中段；視窗再矮也至少往下 40px，不會壓到帳號和按鈕 */
+ #home .sky>.pts,#home .sky>.route,#home .sky>.sleigh,#home .sky>.left{translate:0 max(40px,(max(100dvh,500px) - min(560px,44vw)*150/372 - 240px)/2)}
+ #home .body{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-content:start;padding:28px 40px 60px;min-height:100dvh;background:var(--night)}
  #home .body>*{grid-column:1/-1}
  #home .body>.life{grid-column:auto;margin:0;padding:18px}
  #home .body h3{font-size:22px;margin:6px 2px 4px}
