@@ -64,7 +64,10 @@ button{cursor:pointer;background:none;border:0}
 .fixedNote{font-size:11px;max-width:120px;text-align:right;line-height:1.4}
 #home .route.done .goal{animation:glow 1.4s infinite alternate,hop 2.6s ease-in-out infinite}
 @keyframes hop{0%,70%,100%{transform:none}80%{transform:translateY(-6px) rotate(-10deg)}90%{transform:translateY(-2px) rotate(7deg)}}
-#home .sleigh.done svg{animation:cruise 3.4s ease-in-out infinite;filter:drop-shadow(0 0 6px #ffd35a99)}
+#home .sleigh.done svg{animation:none;filter:drop-shadow(0 0 6px #ffd35a99)}
+#home .sleigh .ride{display:inline-block;position:relative;animation:cruise 3.4s ease-in-out infinite}
+#home .sleigh .cargo{position:absolute;left:0;top:-10px;font-size:22px;animation:load .6s 1.3s both;filter:drop-shadow(0 0 6px #ffd35a)}
+@keyframes load{from{transform:translateY(-34px) scale(.6);opacity:0}70%{transform:translateY(3px) scale(1.1);opacity:1}to{transform:none}}
 @keyframes cruise{0%,100%{transform:none}25%{transform:translate(-5px,-10px) rotate(-5deg)}50%{transform:translate(0,-3px) rotate(1deg)}75%{transform:translate(4px,-11px) rotate(-2deg)}}
 #home .left.done{color:#ffe9a8}
 #home .route .sparks{position:absolute;right:-20px;top:-58px;width:100px;height:80px;pointer-events:none}
