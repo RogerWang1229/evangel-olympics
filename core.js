@@ -162,7 +162,7 @@
       else if (a.once) {
         const w = first[u.role + "|" + same(life) + "|" + x.act];
         if (w === x) p = a.base;
-        else note = w && w.user !== x.user ? `另一位 ${u.role} 已經先回報這一項（每位生命只算一次，看誰先回報）` : "這項每位生命只算一次";
+        else note = w && w.user !== x.user ? `這一項另一位連結人已經回報過了（每位生命只算一次）` : "這項每位生命只算一次";
       } else if (x.act === "lesson") {
         const first = !B.lessons.length; /* 依日期排序後的第一筆（同一天看誰先回報），SS、ST 一起看 */
         p = first ? 10 : 6; note = first ? "第一次聽課" : "之後的聽課";
@@ -215,12 +215,11 @@
     /* 一位生命最多兩人連結（SS＋ST、ST＋ST，不能兩位 SS）。超過只提醒、不擋（可能是同名同部門同年齡的另一個人）
        別人的教會不顯示名字，只說「你們教會」或「其他教會」 */
     const owners = [...new Set(liveLives(st).filter((l) => l.owner !== u.id && U[l.owner] && same(l)).map((l) => l.owner))].map((id) => U[id]);
-    const nm = (o, n = 1) => `${u.church && o.church === u.church ? "你們教會" : "其他教會"}的${n > 1 ? ` ${n} 位` : ""} ${o.role}`;
-    const group = (os) => { const g = {}; for (const o of os) (g[nm(o)] ||= [o, 0])[1]++; return Object.values(g).map(([o, n]) => nm(o, n)).join("、"); };
-    const many = owners.length >= 2 ? "每位生命最多兩人連結" : u.role === "SS" && owners.some((o) => o.role === "SS") ? "每位生命只能有一位 SS 連結（另一位要是 ST）" : "";
-    if (many) return { warn: `${group(owners)} 已經登記了${who}（年齡差 1 歲以內也算），${many}。如果是同名的另一位生命，可以繼續登記。` };
+    const nm = (o) => `${u.church && o.church === u.church ? "你們教會" : "其他教會"}的一位 ${o.role} `;
+    if (owners.length >= 2) return { warn: `${who}已經有兩位連結人了（年齡差 1 歲以內也算），每位生命最多兩人連結。如果是同名的另一位生命，可以繼續登記。` };
+    if (u.role === "SS" && owners.some((o) => o.role === "SS")) return { warn: `${nm(owners[0])}已經登記了${who}（年齡差 1 歲以內也算），每位生命只能有一位 SS 連結，另一位要是 ST。如果是同名的另一位生命，可以繼續登記。` };
     const other = owners.find((o) => o.role === u.role);
-    if (other) return { warn: `已經有${nm(other)}登記了${who}（年齡差 1 歲以內也算）。如果是同一位，你們兩人可以一起照顧；只算一次的項目（見面、路傳、前言、連結給教役者、聖誕和元旦加碼），誰先回報就歸誰。` };
+    if (other) return { warn: `${nm(other)}已經登記了${who}（年齡差 1 歲以內也算）。如果是同一位，你們兩人可以一起照顧他。` };
     const ss = u.role === "ST" && d.src === "外部" && liveLives(st).some((l) => l.owner !== u.id && U[l.owner]?.role === "SS" && same(l));
     return { warn: ss ? `已經有 SS 登記了${who}。如果他是 SS 帶來的，請回去選「SS 帶來的」。` : "" };
   }
@@ -243,7 +242,7 @@
     if (!a) return "還沒選做了什麼";
     if (!fits(a, life, d.act === "event" ? d.cat : undefined)) return d.act === "event" && life.src === "SS帶來" ? "SS 帶來的生命，ST 只能回報聖誕節活動、元旦出遊" : "這個項目不適用這位生命";
     if (d.act === "event" && !catOf(d.cat)) return "還沒選哪一種活動";
-    if (takenBy(st, u, life, d.act)) return `另一位 ${u.role} 已經回報過這一項了（每位生命只算一次，看誰先回報）`;
+    if (takenBy(st, u, life, d.act)) return "這一項另一位連結人已經回報過了（每位生命只算一次）";
     /* 新版生命：見面、路傳在登記時自動記；之後只有被刪掉了才能補報 */
     if (isNew(life)) {
       const auto = autoFor(st, u, life), creating = o.creating || life.id === "__new";
@@ -278,11 +277,11 @@
     const mineMoved = moved.filter((r) => r.user === u.id).map((r) => `${dayLabel(r.date)}那筆 +${before[r.id].p} 改成 +${r.p}`);
     const othersMoved = moved.some((r) => r.user !== u.id) ? "另一位回報者的紀錄（「第一次」看日期）" : "";
     const moveNote = mineMoved.length || othersMoved ? "會跟著重算：" + [mineMoved.join("、"), othersMoved].filter(Boolean).join("；") : "";
-    /* 別人（不論 SS 或 ST）回報過同一位生命的聽課 */
-    const L = byId(st.lives), same = sameLife(st), me = L[d.life], k = me && same(me);
-    const others = d.act === "lesson" && me ? st.logs.filter((y) => !y.deleted && y.act === "lesson" && L[y.life] && !L[y.life].deleted && L[y.life].owner !== u.id && same(L[y.life]) === k) : [];
-    if (others.some((y) => y.date === d.date))
-      return { gain, p: row ? row.p : 0, note: "這天已經有人回報帶他聽課。同一堂課只能算一個人，主辦會再確認" };
+    /* 另一位連結人（不論 SS 或 ST）同一天回報了同一件事：只提醒，不擋，由主辦確認 */
+    const L = byId(st.lives), same = sameLife(st), me = L[d.life], k = me && same(me), a = actOf(u.role, d.act);
+    const dup = me && a && !a.once && st.logs.some((y) => !y.deleted && y.act === d.act && y.date === d.date && (d.act !== "event" || (y.cat || "") === (d.cat || ""))
+      && L[y.life] && !L[y.life].deleted && L[y.life].owner !== u.id && same(L[y.life]) === k);
+    if (dup) return { gain, p: row ? row.p : 0, note: d.act === "lesson" ? "這天另一位連結人也回報了帶他聽課。同一堂課只能算一個人，主辦會再確認" : `這天另一位連結人也回報了帶他參加${catOf(d.cat)?.[2] || "活動"}。如果是同一場，只能算一個人，主辦會再確認` };
     if (row && row.note === "之後的聽課" && gain === row.p && !st.logs.some((y) => !y.deleted && y.life === d.life && y.act === "lesson"))
       return { gain, p: row.p, note: "已經有人帶這位生命聽過課（「第一次」是看生命，不是看回報的人）" };
     if (!row) return { gain, p: 0, note: "" };

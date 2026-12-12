@@ -191,8 +191,8 @@ const ssOnlyBonus=l=>ME.role==="ST"&&l.src==="SS帶來";
 function stepCat(dir){
  const l=lifeOf(F.life),xg=pv({act:"event",cat:"xmas"}),ng=pv({act:"event",cat:"newyear"}),og=pv({act:"event",cat:"other"}).gain,firstX=xg.p===5,firstN=ng.p===5;
  open(`<button class="back" data-back="act">← 上一步</button><h4>哪一種活動？</h4><div class="sub">帶 ${esc(l.name)} 來的是…</div>
- <button class="xmasCard" data-cat="xmas" aria-label="聖誕節活動，+${xg.gain} 分"><span style="font-size:34px">🎄</span><div><b>聖誕節活動</b><small>${firstX?"第一次參加，聖誕加碼！":"已經有人回報過他的聖誕加碼"}</small><small>任何教會的聖誕活動都算</small></div><span class="p">+${xg.gain}</span></button>
- <button class="xmasCard ny" data-cat="newyear" aria-label="元旦出遊，+${ng.gain} 分"><span style="font-size:34px">🎉</span><div><b>元旦出遊</b><small>${firstN?"第一次參加，元旦加碼！":"已經有人回報過他的元旦加碼"}</small><small>1/1 的元旦出遊</small></div><span class="p">+${ng.gain}</span></button>
+ <button class="xmasCard" data-cat="xmas" aria-label="聖誕節活動，+${xg.gain} 分"><span style="font-size:34px">🎄</span><div><b>聖誕節活動</b><small>${firstX?"第一次參加，聖誕加碼！":"這位生命已經算過聖誕加碼"}</small><small>任何教會的聖誕活動都算</small></div><span class="p">+${xg.gain}</span></button>
+ <button class="xmasCard ny" data-cat="newyear" aria-label="元旦出遊，+${ng.gain} 分"><span style="font-size:34px">🎉</span><div><b>元旦出遊</b><small>${firstN?"第一次參加，元旦加碼！":"這位生命已經算過元旦加碼"}</small><small>1/1 的元旦出遊</small></div><span class="p">+${ng.gain}</span></button>
  ${ssOnlyBonus(l)?`<div class="note" style="margin-top:10px">SS 帶來的生命，ST 只有聖誕節活動和元旦出遊可以回報（第一次參加各 +5）。其他活動由帶他來的 SS 回報。</div>`:`<div class="cats">${E.CATS.filter(c=>!(c[0] in E.BONUS)).map(([k,e,t])=>`<button data-cat="${k}">${e} ${t}</button>`).join("")}</div>
  <div class="note" style="margin-top:10px">一般活動 ${og?"+"+og+" 分":"不計分：這位生命已經報過 3 次活動"+(firstX||firstN?"（第一次聖誕節活動、元旦出遊還是 +5）":"")}</div>`}`,dir);
 }
