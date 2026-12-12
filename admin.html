@@ -33,7 +33,7 @@ h2{font-family:var(--title);font-size:20px;margin:26px 0 10px}
 h2:first-child{margin-top:0}
 .sub{color:var(--mute);font-size:13px;margin:-6px 0 12px}
 .grid{display:grid;gap:14px}
-.kpis{grid-template-columns:1.4fr repeat(4,1fr)}
+.kpis{grid-template-columns:1.3fr 1.3fr repeat(4,1fr)}
 .card{background:#fff;border-radius:16px;padding:16px 18px;border:1px solid var(--line)}
 .kpi b{display:block;font-family:var(--num);font-size:34px;line-height:1.1;margin-top:4px}
 .kpi span{color:var(--mute);font-size:13px}
@@ -42,6 +42,7 @@ h2:first-child{margin-top:0}
 .xmas span,.xmas small{color:#ffe1e6}
 .xmas b{color:var(--gold);font-size:44px}
 .xmas:after{content:"🎄";position:absolute;right:14px;bottom:-6px;font-size:64px;opacity:.25}
+.xmas.ny{background:linear-gradient(135deg,#2a6fd6,#163463)}.xmas.ny span,.xmas.ny small{color:#dce8ff}.xmas.ny:after{content:"🎉"}
 .two{grid-template-columns:1.6fr 1fr}
 table{width:100%;border-collapse:collapse;background:#fff}
 th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
@@ -123,7 +124,7 @@ tr.ghost td{color:#8a93a8}
 .diff{font-size:12px;color:var(--mute)}
 nav{overflow-x:auto;scrollbar-width:none}nav button{white-space:nowrap;flex:none}
 .two>div{min-width:0}
-@media(max-width:900px){.kpis{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.kpis .xmas{grid-column:1/-1}main,header{padding-left:14px;padding-right:14px}.tools{position:static;margin-top:10px}.drawer{padding:18px 14px 60px}}
+@media(max-width:900px){.kpis{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}main,header{padding-left:14px;padding-right:14px}.tools{position:static;margin-top:10px}.drawer{padding:18px 14px 60px}}
 @media(max-width:560px){.kpi b{font-size:28px}.bars .row{grid-template-columns:90px 1fr 32px}}
 .fRow{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.fRow>div:first-child{flex:0 0 150px}.fRow>div:last-child{flex:1 1 220px;min-width:0}
 /* ======== 後台教學 ======== */
@@ -143,7 +144,7 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{white-space:nowrap;flex:none
 .gdots button{width:8px;height:8px;border-radius:4px;background:#d5dbe8;padding:0;transition:width .3s,background .3s}
 .gdots button.on{width:22px;background:var(--ink)}
 .gskip{position:absolute;right:14px;top:12px;color:#cfe0ff;font-size:13px;z-index:2;padding:4px 6px}
-.gk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gk{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .gk div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .gk span{display:block;color:var(--mute);font-size:11px}.gk b{font-family:var(--num);font-size:22px}
 .gt{display:flex;gap:2px;margin-bottom:8px}.gt span{padding:5px 9px;border-radius:8px 8px 0 0;background:#dfe6f3;color:var(--ink2)}.gt span.on{background:#fff;color:var(--ink);font-weight:700}
@@ -184,10 +185,10 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{white-space:nowrap;flex:none
 <div class="shade" id="shade"></div><div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="參加者詳細資料"></div>
 <div class="guide" id="guide" role="dialog" aria-modal="true" aria-label="後台使用教學"></div>
 <div class="dialog" id="dialog" role="dialog" aria-modal="true"></div><div class="toast" id="toast"></div><button class="stale" id="stale">🔄 有新資料，點這裡更新</button>
-<script src="core.js?v=44"></script>
-<script src="config.js?v=44"></script>
-<script src="store.js?v=44"></script>
-<script src="store-cloud.js?v=44"></script>
+<script src="core.js?v=45"></script>
+<script src="config.js?v=45"></script>
+<script src="store.js?v=45"></script>
+<script src="store-cloud.js?v=45"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST,SC,TAB="overview",OPEN=null,Q={church:"",role:"",q:"",sort:"score"};
@@ -234,8 +235,8 @@ function byChurch(P){
  return E.CHURCH_LIST.map(c=>{
   const ps=P.filter(p=>p.church===c),ids=new Set(ps.map(p=>p.id)),gh=ghosts({church:c});
   const lives=new Set(E.liveLives(ST).filter(l=>ids.has(l.owner)).map(idk));
-  const xm=new Set(SC.filter(x=>x.cat==="xmas"&&ids.has(x.user)).map(x=>idk(L[x.life])));
-  return {church:c,region:E.regionOf(c),ss:ps.filter(p=>p.role==="SS").length,st:ps.filter(p=>p.role==="ST").length,lives:lives.size,xmas:xm.size,score:ps.reduce((n,p)=>n+p.score,0)+gh.reduce((n,a)=>n+a.points,0),goal:ps.filter(p=>p.score>=E.GOAL).length+gh.filter(a=>a.points>=E.GOAL).length,logs:ps.reduce((n,p)=>n+p.logs,0)};
+  const xm=new Set(SC.filter(x=>x.cat==="xmas"&&ids.has(x.user)).map(x=>idk(L[x.life]))),ny=new Set(SC.filter(x=>x.cat==="newyear"&&ids.has(x.user)).map(x=>idk(L[x.life])));
+  return {church:c,region:E.regionOf(c),ss:ps.filter(p=>p.role==="SS").length,st:ps.filter(p=>p.role==="ST").length,lives:lives.size,xmas:xm.size,newyear:ny.size,score:ps.reduce((n,p)=>n+p.score,0)+gh.reduce((n,a)=>n+a.points,0),goal:ps.filter(p=>p.score>=E.GOAL).length+gh.filter(a=>a.points>=E.GOAL).length,logs:ps.reduce((n,p)=>n+p.logs,0)};
  });
 }
 
@@ -273,7 +274,7 @@ function stackRows(rows,top,unit,max=Math.max(1,...rows.map(r=>r.r.length))){
   return `<div class="row s${r.hot?" hot":""}"><span class="t">${r.t}</span><div class="sbar">${seg}<span class="v">${tot} ${unit}</span></div></div>`}).join("");
 }
 function overview(){
- const P=people(),tg=E.together(ST),xlogs=SC.filter(x=>x.cat==="xmas").length,C=byChurch(P);
+ const P=people(),tg=E.together(ST),xlogs=SC.filter(x=>x.cat==="xmas").length,nlogs=SC.filter(x=>x.cat==="newyear").length,C=byChurch(P);
  const ss=P.filter(p=>p.role==="SS").length,st=P.length-ss,goal=P.filter(p=>p.score>=E.GOAL).length+ghosts({goal:true}).length;
  const U=E.byId(ST.users),O=osc(),top=topChurches();
  const cats=E.CATS.map(([k,e,t])=>({k,t:e+" "+t,r:O.filter(x=>x.act==="event"&&x.cat===k)}));
@@ -284,17 +285,18 @@ function overview(){
  const genders=[...E.GENDERS,"未填"].map(g=>[g,gd[g]?gd[g].size:0]).filter(([g,v])=>g!=="未填"||v);
  const depts=[...E.DEPTS,"未填"].map(d=>({t:d,v:dl[d]?dl[d].size:0})).filter(d=>d.t!=="未填"||d.v),maxD=Math.max(1,...depts.map(d=>d.v));
  return `<div class="grid kpis">
-  <div class="card kpi xmas"><span>來過聖誕活動的生命</span><b>${tg.xmas}</b><small>共 ${xlogs} 人次・同一位去幾次都算一位${tg.newyear?`<br>🎉 來過元旦活動 ${tg.newyear} 位`:""}</small></div>
+  <div class="card kpi xmas"><span>來過聖誕活動的生命</span><b>${tg.xmas}</b><small>共 ${xlogs} 人次・同一位去幾次都算一位</small></div>
+  <div class="card kpi xmas ny"><span>來過元旦活動的生命</span><b>${tg.newyear}</b><small>共 ${nlogs} 人次・同一位去幾次都算一位</small></div>
   <div class="card kpi"><span>參加者</span><b>${P.length}</b><small>SS ${ss}・ST ${st}</small></div>
   <div class="card kpi"><span>邀請到的生命</span><b>${tg.lives}</b><small>全名、部門相同，年齡差 1 歲內只算一位</small></div>
   <div class="card kpi"><span>回報筆數</span><b>${SC.length}</b><small>不含已刪除</small></div>
   <button class="card kpi" data-goalcard style="text-align:left"><span>達成 ${E.GOAL} 分 ›</span><b>${goal}</b><small>1/15 補登截止後，匯出這份名單發禮券・點這裡看名單</small></button></div>
  <div class="filters" style="margin-top:22px"><b>下面的圖表只看</b><select id="ovc"><option value="">全部教會</option>${E.CHURCH_LIST.map(c=>`<option ${OVC===c?"selected":""}>${c}</option>`).join("")}</select>${OVC?`<button class="btn light small" id="ovcx">看全部教會</button>`:""}</div>
- <h2 style="margin-top:6px">每天的回報</h2><div class="sub">11/15 起，依事件發生的日期。紅色是聖誕節活動。</div>
- <div class="card chart" id="daily"><div class="legend"><span><i style="background:var(--berry)"></i>聖誕節活動</span><span><i style="background:var(--blue)"></i>其他回報</span></div><div id="dailySvg"></div><div class="tip" id="tip"></div></div>
+ <h2 style="margin-top:6px">每天的回報</h2><div class="sub">11/15 起，依事件發生的日期。紅色是聖誕節活動，藍色是元旦活動。</div>
+ <div class="card chart" id="daily"><div class="legend"><span><i style="background:var(--berry)"></i>聖誕節活動</span><span><i style="background:#2a6fd6"></i>元旦活動</span><span><i style="background:#a3acc0"></i>其他回報</span></div><div id="dailySvg"></div><div class="tip" id="tip"></div></div>
  <div class="grid two" style="margin-top:14px">
-  <div><h2>各教會</h2><div class="sub">依總分排序，還沒有人參加的教會排在最後。「生命」和「聖誕生命」是幾位（同一位去幾次都算一位）；SS 和 ST 在不同教會時，同一位會在兩間教會各算一次。「回報」是筆數。</div><div class="tbl"><table><thead><tr><th>教會</th><th class="r">SS</th><th class="r">ST</th><th class="r">生命（位）</th><th class="r">🎄 聖誕生命（位）</th><th class="r">回報（筆）</th><th class="r">總分</th><th class="r">達成</th></tr></thead><tbody>
-  ${[...C].sort((a,b)=>b.score-a.score||b.ss+b.st-a.ss-a.st).map((c,i)=>{const z=v=>v?v:`<span style="color:#c3c9d6">0</span>`;return `<tr class="click" tabindex="0" data-church="${esc(c.church)}" style="${c.ss+c.st?"":"opacity:.55"}"><td>${i<3&&c.score?["🥇","🥈","🥉"][i]+" ":""}${esc(c.church)}<span class="diff"> ${c.region}</span></td><td class="r">${z(c.ss)}</td><td class="r">${z(c.st)}</td><td class="r">${z(c.lives)}</td><td class="r" style="color:var(--berry)">${z(c.xmas)}</td><td class="r">${z(c.logs)}</td><td class="r"><b>${z(c.score)}</b></td><td class="r">${z(c.goal)}</td></tr>`}).join("")}
+  <div><h2>各教會</h2><div class="sub">依總分排序，還沒有人參加的教會排在最後。「生命」、「聖誕生命」和「元旦生命」是幾位（同一位去幾次都算一位）；SS 和 ST 在不同教會時，同一位會在兩間教會各算一次。「回報」是筆數。</div><div class="tbl"><table><thead><tr><th>教會</th><th class="r">SS</th><th class="r">ST</th><th class="r">生命（位）</th><th class="r">🎄 聖誕生命（位）</th><th class="r">🎉 元旦生命（位）</th><th class="r">回報（筆）</th><th class="r">總分</th><th class="r">達成</th></tr></thead><tbody>
+  ${[...C].sort((a,b)=>b.score-a.score||b.ss+b.st-a.ss-a.st).map((c,i)=>{const z=v=>v?v:`<span style="color:#c3c9d6">0</span>`;return `<tr class="click" tabindex="0" data-church="${esc(c.church)}" style="${c.ss+c.st?"":"opacity:.55"}"><td>${i<3&&c.score?["🥇","🥈","🥉"][i]+" ":""}${esc(c.church)}<span class="diff"> ${c.region}</span></td><td class="r">${z(c.ss)}</td><td class="r">${z(c.st)}</td><td class="r">${z(c.lives)}</td><td class="r" style="color:var(--berry)">${z(c.xmas)}</td><td class="r" style="color:#2a6fd6">${z(c.newyear)}</td><td class="r">${z(c.logs)}</td><td class="r"><b>${z(c.score)}</b></td><td class="r">${z(c.goal)}</td></tr>`}).join("")}
   </tbody></table></div></div>
   <div><h2>帶來的活動類別</h2><div class="sub">單位是人次：同一位生命去兩次就算 2 人次。顏色是教會（看下面的圖例），滑鼠移到色塊上看數字。</div>${legend(top)}<div class="card bars">${stackRows(cats.map(c=>({...c,hot:c.k==="xmas"})),top,"人次")}</div>
   <h2>生命屬於哪個部門</h2><div class="sub">邀請到的生命各屬於哪個部門，由參加者登記時判斷填寫。單位是位，同一位生命只算一次；「未填」是改版前登記的。</div><div class="card bars">${depts.map(d=>`<div class="row s"><span class="t">${d.t}</span><div class="sbar">${d.v?`<i style="width:${d.v/maxD*85}%;background:var(--blue)" data-tip="${d.t}：${d.v} 位"></i>`:""}<span class="v">${d.v} 位</span></div></div>`).join("")}<div class="diff" style="margin-top:8px">性別：${genders.map(([g,v])=>`${g} ${v} 位`).join("・")}</div></div></div>
@@ -304,25 +306,26 @@ function overview(){
 }
 function drawDaily(){
  const days=[];for(let d=E.START;d<=E.lastDay();d=E.addDays(d,1))days.push(d);
- const O=osc(),data=days.map(d=>{const r=O.filter(x=>x.date===d);const x=r.filter(y=>y.cat==="xmas").length;return {d,x,o:r.length-x}});
- const W=1000,H=220,pl=30,pb=24,pt=8,max=Math.max(4,...data.map(v=>v.x+v.o)),bw=(W-pl)/data.length,y=v=>(H-pb-pt)*v/max;
+ const O=osc(),data=days.map(d=>{const r=O.filter(x=>x.date===d);const x=r.filter(y=>y.cat==="xmas").length,n=r.filter(y=>y.cat==="newyear").length;return {d,x,n,o:r.length-x-n}});
+ const W=1000,H=220,pl=30,pb=24,pt=8,max=Math.max(4,...data.map(v=>v.x+v.n+v.o)),bw=(W-pl)/data.length,y=v=>(H-pb-pt)*v/max;
  const ticks=[0,Math.round(max/2),max];
  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="每天的回報數">`;
  ticks.forEach(t=>{const yy=H-pb-y(t);s+=`<line x1="${pl}" x2="${W}" y1="${yy}" y2="${yy}" stroke="#e3e8f2"/><text x="${pl-6}" y="${yy+4}" text-anchor="end" font-size="11" fill="#6b7690">${t}</text>`});
  data.forEach((v,i)=>{const x=pl+i*bw+1.5,w=Math.max(2,bw-3),b=H-pb;
-  if(v.o)s+=`<rect x="${x}" y="${b-y(v.o)}" width="${w}" height="${y(v.o)}" rx="${v.x?0:3}" fill="#3b5bab"/>`;
-  if(v.x)s+=`<rect x="${x}" y="${b-y(v.o)-y(v.x)-(v.o?2:0)}" width="${w}" height="${y(v.x)}" rx="3" fill="#c4112f"/>`;
+  /* 由下往上：其他回報、元旦、聖誕；最上面那段才圓角，段與段之間留 2px */
+  let top=b;const segs=[[v.o,"#a3acc0"],[v.n,"#2a6fd6"],[v.x,"#c4112f"]].filter(g=>g[0]);
+  segs.forEach(([c,f],j)=>{const h=y(c);top-=h;s+=`<rect x="${x}" y="${top}" width="${w}" height="${h}" rx="${j===segs.length-1?3:0}" fill="${f}"/>`;top-=2});
   if(i%7===0||i===data.length-1)s+=`<text x="${x+w/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="#6b7690">${+v.d.slice(5,7)}/${+v.d.slice(8)}</text>`;
   s+=`<rect class="hit" data-i="${i}" x="${pl+i*bw}" y="0" width="${bw}" height="${H-pb}" fill="transparent"/>`});
  $("#dailySvg").innerHTML=s+"</svg>";
  const svg=$("#dailySvg svg"),tip=$("#tip");
  svg.addEventListener("mousemove",e=>{const h=e.target.closest(".hit");if(!h){tip.style.opacity=0;return}const v=data[+h.dataset.i],r=$("#daily").getBoundingClientRect();
-  tip.innerHTML=`<b>${E.dayLabel(v.d)}</b><br>聖誕節活動 ${v.x} 筆<br>其他回報 ${v.o} 筆`;tip.style.left=Math.min(e.clientX-r.left+12,r.width-150)+"px";tip.style.top=(e.clientY-r.top-10)+"px";tip.style.opacity=1});
+  tip.innerHTML=`<b>${E.dayLabel(v.d)}</b><br>聖誕節活動 ${v.x} 筆<br>元旦活動 ${v.n} 筆<br>其他回報 ${v.o} 筆`;tip.style.left=Math.min(e.clientX-r.left+12,r.width-150)+"px";tip.style.top=(e.clientY-r.top-10)+"px";tip.style.opacity=1});
  svg.addEventListener("mouseleave",()=>tip.style.opacity=0);
 }
 
 /* 生命：同一位（全名、部門相同，年齡差 1 歲內）合成一列，SS 和 ST 兩邊的人與進度一起看 */
-let LQ={q:"",church:"",src:"",dept:"",xmas:false,sort:"recent"};
+let LQ={q:"",church:"",src:"",dept:"",xmas:false,ny:false,sort:"recent"};
 function lifeRows(){
  const U=E.byId(ST.users),m={},idk=lkey();
  for(const l of E.liveLives(ST)){const u=U[l.owner];if(!u)continue;const k=idk(l);(m[k]||={name:l.name,lives:[],owners:[]}).lives.push(l);m[k].owners.push(u)}
@@ -336,7 +339,7 @@ function lifeRows(){
 }
 function lifeFiltered(){
  let V=lifeRows();
- if(LQ.church)V=V.filter(v=>v.churches.includes(LQ.church));if(LQ.dept)V=V.filter(v=>LQ.dept==="未填"?!v.dept:v.dept===LQ.dept);if(LQ.src)V=V.filter(v=>v.srcs.includes(LQ.src));if(LQ.xmas)V=V.filter(v=>v.xmas);
+ if(LQ.church)V=V.filter(v=>v.churches.includes(LQ.church));if(LQ.dept)V=V.filter(v=>LQ.dept==="未填"?!v.dept:v.dept===LQ.dept);if(LQ.src)V=V.filter(v=>v.srcs.includes(LQ.src));if(LQ.xmas)V=V.filter(v=>v.xmas);if(LQ.ny)V=V.filter(v=>v.newyear);
  if(LQ.q){const q=E.norm(LQ.q);V=V.filter(v=>E.norm(v.name+v.desc+v.ssNames.join("")+v.teachers.join("")+v.pastors.join("")+v.owners.map(u=>u.name).join("")).includes(q))}
  return V.sort(LQ.sort==="recent"?(a,b)=>b.last.localeCompare(a.last)||b.logs-a.logs:LQ.sort==="church"?(a,b)=>E.CHURCH_LIST.indexOf(a.churches[0])-E.CHURCH_LIST.indexOf(b.churches[0])||a.name.localeCompare(b.name,"zh-Hant"):(a,b)=>a.name.localeCompare(b.name,"zh-Hant"));
 }
@@ -347,7 +350,7 @@ function livesTab(){
  <select id="ldp"><option value="">全部部門</option>${[...E.DEPTS,"未填"].map(s=>`<option ${LQ.dept===s?"selected":""}>${s}</option>`).join("")}</select>
  <select id="ls"><option value="">全部來源</option>${["外部","SS帶來"].map(s=>`<option ${LQ.src===s?"selected":""}>${s}</option>`).join("")}</select>
  <select id="lso"><option value="recent" ${LQ.sort==="recent"?"selected":""}>最近有回報的在前</option><option value="church" ${LQ.sort==="church"?"selected":""}>依教會</option><option value="name" ${LQ.sort==="name"?"selected":""}>依名字</option></select>
- <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="lx" ${LQ.xmas?"checked":""}> 只看來過聖誕活動</label><span class="count">${V.length}${V.length!==all?` / ${all}`:""} 位</span><button class="btn light" id="csvLives">⬇ 匯出 CSV${V.length!==all?"（目前篩選）":""}</button></div>
+ <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="lx" ${LQ.xmas?"checked":""}> 只看來過聖誕活動</label><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="lny" ${LQ.ny?"checked":""}> 只看來過元旦活動</label><span class="count">${V.length}${V.length!==all?` / ${all}`:""} 位</span><button class="btn light" id="csvLives">⬇ 匯出 CSV${V.length!==all?"（目前篩選）":""}</button></div>
  <div class="sub">全名、部門相同，年齡差 1 歲內算同一位，SS 和 ST 都登記的會合成一列。點登記的人可以看他的紀錄、修改或刪除。</div>
  ${V.length?`<div class="tbl"><table class="lt"><thead><tr><th>生命</th><th>教會</th><th>登記的人</th><th>進度</th><th>最近回報</th></tr></thead><tbody>
  ${V.map(v=>`<tr><td><b>${esc(v.name)}</b><div class="diff">${esc(v.desc)}</div>${[v.hows.length&&"怎麼認識："+v.hows.join("、"),v.contacts.length&&"聯絡方式："+v.contacts.join("、"),v.ssNames.length&&"SS："+v.ssNames.join("、"),v.teachers.length&&"教師："+v.teachers.join("、"),v.pastors.length&&"教役者："+v.pastors.join("、")].filter(Boolean).map(t=>`<div class="diff">${esc(t)}</div>`).join("")}${v.srcs.map(s=>`<span class="tag gray" style="margin-left:0">${s}</span>`).join(" ")}</td><td>${v.churches.map(esc).join("<br>")}</td>
@@ -524,8 +527,8 @@ function download(name,rows){
 
 /* ---------- 後台教學：第一次進後台自動播一次，右上角「教學」可以再看 ---------- */
 const AG=[
- {t:"總覽：先看大局",p:"有多少人參加、邀請了幾位生命、幾位來過聖誕活動。<br>點<b>「達成 50 分 ›」</b>直接看名單；右上角可以<b>匯出 CSV</b>。",
-  art:`<div class="gwin"><div class="gk"><div><span>來過聖誕活動的生命</span><b>6</b></div><div><span>邀請到的生命</span><b>10</b></div><div class="a-pulse"><span>達成 50 分 ›</span><b>3</b></div></div><div class="gr" style="margin-top:8px"><span>每天的回報</span><span style="flex:3;height:28px;background:linear-gradient(90deg,#c4112f 0 8%,transparent 8% 12%,#3b5bab 12% 20%,transparent 20% 26%,#3b5bab 26% 40%,transparent 40% 46%,#c4112f 46% 60%,transparent 60%);border-radius:4px"></span></div><i class="gcur a-cur1"></i></div>`},
+ {t:"總覽：先看大局",p:"有多少人參加、邀請了幾位生命、幾位來過聖誕活動和元旦活動。<br>點<b>「達成 50 分 ›」</b>直接看名單；右上角可以<b>匯出 CSV</b>。",
+  art:`<div class="gwin"><div class="gk"><div><span>來過聖誕活動的生命</span><b>6</b></div><div><span>來過元旦活動的生命</span><b>4</b></div><div><span>邀請到的生命</span><b>10</b></div><div class="a-pulse"><span>達成 50 分 ›</span><b>3</b></div></div><div class="gr" style="margin-top:8px"><span>每天的回報</span><span style="flex:3;height:28px;background:linear-gradient(90deg,#c4112f 0 8%,transparent 8% 12%,#a3acc0 12% 20%,transparent 20% 26%,#a3acc0 26% 40%,transparent 40% 46%,#c4112f 46% 60%,transparent 60% 66%,#2a6fd6 66% 76%,transparent 76%);border-radius:4px"></span></div><i class="gcur a-cur1"></i></div>`},
  {t:"參加者：點一列看細節",p:"在<b>參加者</b>分頁點任何一個人，右邊會打開他的生命和每一筆紀錄。<br>可以<b>修改</b>或<b>刪除</b>某一筆，也可以<b>加減分</b>（要寫原因，本人看得到）。",
   art:`<div class="gwin" style="height:180px;overflow:hidden"><div class="gt"><span>總覽</span><span class="on">參加者</span><span>生命</span></div><div class="gr a-row"><span>王小華 <span class="tag ss">SS</span>・天民</span><b>32</b></div><div class="gr"><span>李老師 <span class="tag st">ST</span>・主愛</span><b>48</b></div><div class="gr"><span>陳同學 <span class="tag ss">SS</span>・信榮</span><b>12</b></div>
   <div class="gdraw a-draw"><b style="font-family:var(--title);font-size:15px">王小華 <span class="tag ss">SS</span></b><span style="color:var(--mute)">32 分</span><span class="btn small">＋ 加減分</span><span class="btn light small">修改這筆</span><span class="btn light small" style="color:var(--berry)">刪掉這筆</span></div></div>`},
@@ -630,6 +633,7 @@ document.addEventListener("change",e=>{
  if(e.target.id==="ovc"){OVC=e.target.value;render()}
  if(e.target.id==="lso"){LQ.sort=e.target.value;render()}
  if(e.target.id==="lx"){LQ.xmas=e.target.checked;render()}
+ if(e.target.id==="lny"){LQ.ny=e.target.checked;render()}
 });
 document.addEventListener("keydown",e=>{
  if(e.key==="Enter"&&e.target.matches?.("tr.click")){e.target.click();return}
