@@ -174,11 +174,11 @@ function stepAct(dir){
  /* 登記時自動記的見面／路傳被刪掉了，才放回選單讓他補報 */
  const auto=isNew?"":E.autoFor(S(),ME,l),miss=auto&&E.isNew(l)&&!logs.some(x=>x.act===auto)?[E.actOf(ME.role,auto)]:[];
  /* 一起照顧：另一位同身分的人已經報過的「只算一次」項目，不再出現 */
- const list=[...miss,...E.actsFor(ME.role,l)].filter(a=>!E.takenBy(S(),ME,l,a.k)).map(a=>{
+ const list=[...miss,...E.actsFor(ME.role,l)].filter(a=>!E.takenBy(S(),ME,l,a.k)&&!(a.k==="event"&&ssOnlyBonus(l)&&Object.keys(E.BONUS).every(c=>E.bonusTaken(S(),ME,l,c)))).map(a=>{
   const done=a.once&&logs.some(x=>x.act===a.k);
   let tag;
   if(done)tag="已回報過";
-  else if(a.k==="event"){const x=pv({act:"event",cat:"xmas"}).gain,y=pv({act:"event",cat:"newyear"}).gain,g=ssOnlyBonus(l)?0:pv({act:"event",cat:"other"}).gain,b=[x>g?`聖誕 +${x}`:"",y>g?`元旦 +${y}`:""].filter(Boolean);tag=ssOnlyBonus(l)?b.join("・")||"+0":["+"+g,...b].join("・")}
+  else if(a.k==="event"){const x=E.bonusTaken(S(),ME,l,"xmas")?0:pv({act:"event",cat:"xmas"}).gain,y=E.bonusTaken(S(),ME,l,"newyear")?0:pv({act:"event",cat:"newyear"}).gain,g=ssOnlyBonus(l)?0:pv({act:"event",cat:"other"}).gain,b=[x>g?`聖誕 +${x}`:"",y>g?`元旦 +${y}`:""].filter(Boolean);tag=ssOnlyBonus(l)?b.join("・")||"+0":["+"+g,...b].join("・")}
   else tag="+"+pv({act:a.k}).gain;
   return `<button class="act" data-act="${a.k}" ${done||closed?"disabled":""}><span class="e">${a.e}</span>${a.t}<span class="p">${tag}</span></button>`}).join("");
  open(`${isNew?`<button class="back" data-back="new">← 上一步</button>`:""}<h4>${esc(l.name)}${ME.role==="ST"&&l.src==="SS帶來"?'<span class="tag" style="background:#3b5bab22;color:#3b5bab">SS 帶來</span>':""}</h4><div class="sub">${esc(lifeSub(l))}・${closed?"回報已截止":isNew?"和他一起做了什麼？選一件，小屋就會蓋好":"這次做了什麼？"}</div>
@@ -189,12 +189,13 @@ function stepAct(dir){
 }
 const ssOnlyBonus=l=>ME.role==="ST"&&l.src==="SS帶來";
 function stepCat(dir){
- const l=lifeOf(F.life),xg=pv({act:"event",cat:"xmas"}),ng=pv({act:"event",cat:"newyear"}),og=pv({act:"event",cat:"other"}).gain,firstX=xg.p===5,firstN=ng.p===5;
+ /* 聖誕、元旦加碼是「一次」：同身分有人報過，卡片就不出現；之後的聖誕活動放在一般活動裡，照一般活動算 */
+ const l=lifeOf(F.life),hasX=!E.bonusTaken(S(),ME,l,"xmas"),hasN=!E.bonusTaken(S(),ME,l,"newyear"),xg=pv({act:"event",cat:"xmas"}),ng=pv({act:"event",cat:"newyear"}),og=pv({act:"event",cat:"other"}).gain;
  open(`<button class="back" data-back="act">← 上一步</button><h4>哪一種活動？</h4><div class="sub">帶 ${esc(l.name)} 來的是…</div>
- <button class="xmasCard" data-cat="xmas" aria-label="聖誕節活動，+${xg.gain} 分"><span style="font-size:34px">🎄</span><div><b>聖誕節活動</b><small>${firstX?"第一次參加，聖誕加碼！":"這位生命已經算過聖誕加碼"}</small><small>任何教會的聖誕活動都算</small></div><span class="p">+${xg.gain}</span></button>
- <button class="xmasCard ny" data-cat="newyear" aria-label="元旦出遊，+${ng.gain} 分"><span style="font-size:34px">🎉</span><div><b>元旦出遊</b><small>${firstN?"第一次參加，元旦加碼！":"這位生命已經算過元旦加碼"}</small><small>1/1 的元旦出遊</small></div><span class="p">+${ng.gain}</span></button>
- ${ssOnlyBonus(l)?`<div class="note" style="margin-top:10px">SS 帶來的生命，ST 只有聖誕節活動和元旦出遊可以回報（第一次參加各 +5）。其他活動由帶他來的 SS 回報。</div>`:`<div class="cats">${E.CATS.filter(c=>!(c[0] in E.BONUS)).map(([k,e,t])=>`<button data-cat="${k}">${e} ${t}</button>`).join("")}</div>
- <div class="note" style="margin-top:10px">一般活動 ${og?"+"+og+" 分":"不計分：這位生命已經報過 3 次活動"+(firstX||firstN?"（第一次聖誕節活動、元旦出遊還是 +5）":"")}</div>`}`,dir);
+ ${hasX?`<button class="xmasCard" data-cat="xmas" aria-label="聖誕節活動，+${xg.gain} 分"><span style="font-size:34px">🎄</span><div><b>聖誕節活動</b><small>第一次參加，聖誕加碼！</small><small>任何教會的聖誕活動都算</small></div><span class="p">+${xg.gain}</span></button>`:""}
+ ${hasN?`<button class="xmasCard ny" data-cat="newyear" aria-label="元旦出遊，+${ng.gain} 分"><span style="font-size:34px">🎉</span><div><b>元旦出遊</b><small>第一次參加，元旦加碼！</small><small>1/1 的元旦出遊</small></div><span class="p">+${ng.gain}</span></button>`:""}
+ ${ssOnlyBonus(l)?`<div class="note" style="margin-top:10px">SS 帶來的生命，ST 只有第一次聖誕節活動和元旦出遊可以回報（各 +5）。其他活動由帶他來的 SS 回報。</div>`:`<div class="cats">${E.CATS.filter(c=>c[0]!=="newyear"&&(c[0]!=="xmas"||!hasX)).map(([k,e,t])=>`<button data-cat="${k}">${e} ${t}</button>`).join("")}</div>
+ <div class="note" style="margin-top:10px">一般活動 ${og?"+"+og+" 分":"不計分：這位生命已經報過 3 次活動"+(hasX||hasN?"（第一次聖誕節活動、元旦出遊還是 +5）":"")}</div>`}`,dir);
 }
 function stepDate(dir){
  const l=lifeOf(F.life),a=E.actOf(ME.role,F.act),c=F.act==="event"?E.catOf(F.cat):null;

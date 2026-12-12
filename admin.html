@@ -431,7 +431,7 @@ function crossGroups(){
 function overlaps(ls){
  const U=E.byId(ST.users),G={},mark={};
  for(const l of ls)for(const x of SC.filter(y=>y.life===l.id)){const a=E.actOf(U[l.owner].role,x.act);
-  if(a&&!a.once&&!(x.act==="event"&&x.cat in E.BONUS))(G[x.act+"|"+x.date+"|"+(x.cat||"")]||=[]).push(x)}
+  if(a&&!a.once&&x.cat!=="newyear")(G[x.act+"|"+x.date+"|"+(x.cat||"")]||=[]).push(x)}
  for(const g of Object.values(G))if(new Set(g.map(x=>x.life)).size>1)g.forEach(x=>mark[x.id]=g);
  return mark;
 }

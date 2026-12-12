@@ -135,6 +135,12 @@
       .sort((x, y) => x.at - y.at)[0];
   }
   /* ST 登記新生命自動記的第一件事；另一位 ST 已經報過就不自動記 */
+  /* 聖誕、元旦加碼也是「一次」：同身分（包括自己）已經有人報過，加碼卡片就不再出現；之後的聖誕活動照一般活動算 */
+  function bonusTaken(st, u, life, cat) {
+    if (!life || !(cat in BONUS)) return false;
+    const U = byId(st.users), L = byId(st.lives), same = sameLife(st), k = same(life);
+    return st.logs.some((x) => !x.deleted && x.act === "event" && x.cat === cat && U[x.user]?.role === u.role && L[x.life] && !L[x.life].deleted && same(L[x.life]) === k);
+  }
   const autoFor = (st, u, life) => { const k = autoAct(u, life); return k && !takenBy(st, u, life, k) ? k : ""; };
 
   /* 依事件日期重算所有分數。回傳每筆紀錄加上 p（分）與 note（原因） */
@@ -242,6 +248,7 @@
     if (!a) return "還沒選做了什麼";
     if (!fits(a, life, d.act === "event" ? d.cat : undefined)) return d.act === "event" && life.src === "SS帶來" ? "SS 帶來的生命，ST 只能回報聖誕節活動、元旦出遊" : "這個項目不適用這位生命";
     if (d.act === "event" && !catOf(d.cat)) return "還沒選哪一種活動";
+    if (d.act === "event" && bonusTaken(st, u, life, d.cat) && (d.cat === "newyear" || (u.role === "ST" && life.src === "SS帶來"))) return `這位生命已經算過${d.cat === "xmas" ? "聖誕" : "元旦"}加碼了`;
     if (takenBy(st, u, life, d.act)) return "這一項另一位連結人已經回報過了（每位生命只算一次）";
     /* 新版生命：見面、路傳在登記時自動記；之後只有被刪掉了才能補報 */
     if (isNew(life)) {
@@ -279,7 +286,7 @@
     const moveNote = mineMoved.length || othersMoved ? "會跟著重算：" + [mineMoved.join("、"), othersMoved].filter(Boolean).join("；") : "";
     /* 另一位連結人（不論 SS 或 ST）同一天回報了同一件事：只提醒，不擋，由主辦確認 */
     const L = byId(st.lives), same = sameLife(st), me = L[d.life], k = me && same(me), a = actOf(u.role, d.act);
-    const dup = me && a && !a.once && !(d.act === "event" && d.cat in BONUS) && st.logs.some((y) => !y.deleted && y.act === d.act && y.date === d.date && (d.act !== "event" || (y.cat || "") === (d.cat || ""))
+    const dup = me && a && !a.once && !(d.act === "event" && d.cat in BONUS && !bonusTaken(st, u, me, d.cat)) && st.logs.some((y) => !y.deleted && y.act === d.act && y.date === d.date && (d.act !== "event" || (y.cat || "") === (d.cat || ""))
       && L[y.life] && !L[y.life].deleted && L[y.life].owner !== u.id && same(L[y.life]) === k);
     if (dup) return { gain, p: row ? row.p : 0, note: d.act === "lesson" ? "這天另一位連結人也回報了帶他聽課。同一堂課只能算一個人，主辦會再確認" : `這天另一位連結人也回報了帶他參加${catOf(d.cat)?.[2] || "活動"}。如果是同一場，只能算一個人，主辦會再確認` };
     if (row && row.note === "之後的聽課" && gain === row.p && !st.logs.some((y) => !y.deleted && y.life === d.life && y.act === "lesson"))
@@ -304,7 +311,7 @@
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const api = { START, END, ENTRY_END, GOAL, CHURCHES, CHURCH_LIST, regionOf, CATS, catOf, BONUS, takenBy, autoFor, GENDERS, DEPTS, HOWS, CONTACTS, PERSON, AUTO, isNew, fits, autoAct, idKeys, ACTS, actOf, actsFor, norm, lifeKey, personKey, okEmail, setClock, iso, today, addDays, dayLabel, lastDay, closed, byId, liveLives, visible, dupMap, score, adjustsOf, totalOf, checkLife, draftLife, checkLog, preview, together, recLabel, esc };
+  const api = { START, END, ENTRY_END, GOAL, CHURCHES, CHURCH_LIST, regionOf, CATS, catOf, BONUS, takenBy, autoFor, bonusTaken, GENDERS, DEPTS, HOWS, CONTACTS, PERSON, AUTO, isNew, fits, autoAct, idKeys, ACTS, actOf, actsFor, norm, lifeKey, personKey, okEmail, setClock, iso, today, addDays, dayLabel, lastDay, closed, byId, liveLives, visible, dupMap, score, adjustsOf, totalOf, checkLife, draftLife, checkLog, preview, together, recLabel, esc };
   g.E = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
