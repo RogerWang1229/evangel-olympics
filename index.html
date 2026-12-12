@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="town.css?v=46">
+<link rel="stylesheet" href="town.css?v=47">
 </head>
 <body>
 <div class="phone" id="phone">
@@ -22,10 +22,10 @@
  <div class="toast" id="toast" role="status" aria-live="polite"></div>
  <div class="modal" id="modal" role="alertdialog" aria-modal="true"></div>
 </div>
-<script src="core.js?v=46"></script>
-<script src="config.js?v=46"></script>
-<script src="store.js?v=46"></script>
-<script src="store-cloud.js?v=46"></script>
+<script src="core.js?v=47"></script>
+<script src="config.js?v=47"></script>
+<script src="store.js?v=47"></script>
+<script src="store-cloud.js?v=47"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST=null,ME=null,SC=[];
@@ -120,7 +120,7 @@ function enterTown(){
 
 /* ======== 首頁 ======== */
 /* 雪橇的位置：滿分時停在 🎁 左邊，不要蓋住禮物 */
-const pos=s=>22+Math.min(1,s/E.GOAL)*Math.max(150,($("#home .sky")?.clientWidth||$("#phone")?.clientWidth||375)-162);
+const pos=s=>22+Math.min(1,s/E.GOAL)*Math.max(150,($("#home .sky")?.clientWidth||$("#phone")?.clientWidth||375)-142);
 function home(riseId,from){
  $("#phone").scrollTop=0;
  const sc=myScore(),left=Math.max(0,E.GOAL-sc),L=mine(),tg=E.together(ST),closed=E.closed();
@@ -128,7 +128,7 @@ function home(riseId,from){
  <button class="helpBtn" id="help">怎麼算分</button>
  <button class="sound ${sound?"":"off"}" id="snd" aria-label="音效開關">${sound?"🔔":"🔕"}</button>
  <button class="whoBtn" id="acct" aria-label="我的帳號與登出">👤 ${esc(ME.church)}・${esc(ME.name)}（${ME.role}）</button>
- <div class="pts"><span id="num">${sc}</span> <small>／${E.GOAL} 分</small></div>
+ <div class="pts${left?"":" done"}"><span id="num">${sc}</span> <small>／${E.GOAL} 分</small></div>
  <div class="route${left?"":" done"}"><span class="goal">🎁</span>${left?"":`<span class="sparks" aria-hidden="true">${"<i></i>".repeat(8)}</span>`}</div><div class="sleigh${left?"":" done"}" id="sleigh" style="left:${from??pos(sc)}px">${sleigh}</div>
  <div class="left${left?"":" done"}">${left?`再 <b class="n">${left}</b> 分，雪橇就抵達終點`:"🎉 50 分達成！繼續與主一起傳道生命"}</div>${town(riseId)}</div>
  <div class="body">
@@ -168,6 +168,8 @@ const pv=(o)=>E.preview(S(),ME,{life:F.life,date:refDay(),...o});
 
 /* 回報：一次可以選好幾項，每一項各自選日期（活動另外選哪一種） */
 const days=()=>{const T=E.today(),Y=E.addDays(T,-1);let U=E.lastDay();while(new Date(U+"T12:00:00").getDay())U=E.addDays(U,-1);return {T,Y,U,canT:T<=E.END,canY:Y>=E.START&&Y<=E.END}};
+/* 元旦活動 1/1 起才能報 */
+const nyOpen=()=>E.today()>=E.NEWYEAR;
 const isWk=it=>it.act==="firstWorship"||it.cat==="worship";
 const canSun=it=>{const {T,Y,U}=days();return isWk(it)&&U>=E.START&&U!==T&&U!==Y};
 function setMode(it,m){const {T,Y,U}=days();it.dmode=m;it.date=m==="today"?T:m==="yest"?Y:m==="sun"?U:it.other||""}
@@ -183,15 +185,15 @@ function pickHTML(){
  const off=ST.logs.filter(x=>x.life===l.id&&x.deleted&&x.del_by==="admin").map(x=>({...x,off:1}));
  const all=[...logs,...off].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.at||0)-(b.at||0));
  /* 登記時自動記的見面／路傳被刪掉了，才放回選單讓他補報 */
- const auto=isNew?"":E.autoFor(S(),ME,l),miss=auto&&E.isNew(l)&&!logs.some(x=>x.act===auto)?[E.actOf(ME.role,auto)]:[];
+ const fixedAct=isNew?"":E.autoAct(ME,l);
  /* 一起照顧：另一位連結人已經報過的「只算一次」項目，不再出現 */
- const list=[...miss,...E.actsFor(ME.role,l)].filter(a=>!E.takenBy(S(),ME,l,a.k)&&!F.items.some(it=>it.fixed&&it.act===a.k)).map(a=>{
+ const list=[...E.actsFor(ME.role,l)].filter(a=>!E.takenBy(S(),ME,l,a.k)&&!F.items.some(it=>it.fixed&&it.act===a.k)).map(a=>{
   const done=a.once&&logs.some(x=>x.act===a.k),picked=F.items.some(it=>it.act===a.k);
   let tag;
   if(done)tag="已回報過";
-  else if(a.once&&picked)tag="已選";
-  else if(a.k==="event"){const x=E.bonusTaken(S(),ME,l,"xmas")?0:pv({act:"event",cat:"xmas"}).gain,y=E.bonusTaken(S(),ME,l,"newyear")?0:pv({act:"event",cat:"newyear"}).gain,g=pv({act:"event",cat:"other"}).gain,b=[x>g?`聖誕 +${x}`:"",y>g?`元旦 +${y}`:""].filter(Boolean);tag=(picked?"再加一場・":"")+["+"+g,...b].join("・")}
-  else tag=(picked?"再加一次・":"")+"+"+pv({act:a.k}).gain;
+  else if(a.k==="event"){const x=E.bonusTaken(S(),ME,l,"xmas")?0:pv({act:"event",cat:"xmas"}).gain,y=nyOpen()&&!E.bonusTaken(S(),ME,l,"newyear")?pv({act:"event",cat:"newyear"}).gain:0,g=pv({act:"event",cat:"other"}).gain,b=[x>g?`聖誕 +${x}`:"",y>g?`元旦 +${y}`:""].filter(Boolean);tag=["+"+g,...b].join("・")}
+  else tag="+"+pv({act:a.k}).gain;
+  if(picked&&!done)tag="已選・"+tag;
   return `<button class="act${picked?" picked":""}" data-add="${a.k}" ${done||closed||(a.once&&picked)?"disabled":""}><span class="e">${a.e}</span>${a.t}<span class="p">${tag}</span></button>`}).join("");
  const n=F.items.length;
  return `${isNew?`<button class="back" data-back="new">← 上一步</button>`:""}<h4>${esc(l.name)}${ME.role==="ST"&&l.src==="SS帶來"?'<span class="tag" style="background:#3b5bab22;color:#3b5bab">SS 帶來</span>':""}</h4><div class="sub">${esc(lifeSub(l))}・${closed?"回報已截止":isNew?"和他一起做了什麼？可以選好幾項":"這次做了什麼？可以選好幾項"}</div>
@@ -200,17 +202,17 @@ function pickHTML(){
  <div class="summary" id="sum"></div><div class="hint" id="sh"></div>
  <button class="go" id="send">${isNew?"送出，蓋好小屋 ✨":"送出，點亮小屋 ✨"}</button>`:""}
  ${all.length?`<div class="recs"><div class="sub" style="margin:18px 0 6px">已回報的紀錄${closed?"":"・填錯可以刪掉"}</div>
- ${[...all].reverse().map(x=>x.off?`<div class="rec off"><span><b>${E.dayLabel(x.date)}　${recName(x)}</b><br><small class="note">這筆經主辦確認後不列入計分，${ME.role==="ST"?"有問題可以問主辦":"有問題可以問教會的 ST"}</small></span><span class="n">+0</span></div>`:`<div class="rec" id="rec-${x.id}"><span>${E.dayLabel(x.date)}　${recName(x)}${x.p===0&&x.note?`<br><small class="note">${esc(x.note)}</small>`:""}</span><b class="n">+${x.p}</b>${closed?"":`<button class="del" data-del="${x.id}" aria-label="刪除 ${E.dayLabel(x.date)} ${esc(recName(x).replace(/<[^>]*>/g,""))}">刪除</button>`}</div>`).join("")}</div>`:""}
+ ${[...all].reverse().map(x=>x.off?`<div class="rec off"><span><b>${E.dayLabel(x.date)}　${recName(x)}</b><br><small class="note">這筆經主辦確認後不列入計分，${ME.role==="ST"?"有問題可以問主辦":"有問題可以問教會的 ST"}</small></span><span class="n">+0</span></div>`:`<div class="rec" id="rec-${x.id}"><span>${E.dayLabel(x.date)}　${recName(x)}${x.p===0&&x.note?`<br><small class="note">${esc(x.note)}</small>`:""}</span><b class="n">+${x.p}</b>${closed?"":x.act===fixedAct?`<small class="note fixedNote">登記時記下的，填錯請拆掉小屋重新登記</small>`:`<button class="del" data-del="${x.id}" aria-label="刪除 ${E.dayLabel(x.date)} ${esc(recName(x).replace(/<[^>]*>/g,""))}">刪除</button>`}</div>`).join("")}</div>`:""}
  ${closed||isNew?"":`<button class="rmHouse" data-rm>拆掉這棟小屋（刪除這位生命）</button>`}`;
 }
 function itemHTML(it,i){
  const l=lifeOf(F.life),a=E.actOf(ME.role,it.act),{T,Y,U,canT,canY}=days(),who=E.PERSON[it.act];
  /* 聖誕、元旦加碼以生命為準只有一次：有人報過就不出現；之後的聖誕、元旦活動放在一般活動裡，照一般活動算 */
- const hasX=!E.bonusTaken(S(),ME,l,"xmas"),hasN=!E.bonusTaken(S(),ME,l,"newyear");
+ const hasX=!E.bonusTaken(S(),ME,l,"xmas"),hasN=nyOpen()&&!E.bonusTaken(S(),ME,l,"newyear");
  const opt=(k,t)=>`<option value="${k}" ${it.cat===k?"selected":""}>${t}</option>`;
  const cats=it.act!=="event"?"":`<label class="field"><span>哪一種活動？</span><select data-icat="${i}"><option value="">請選</option>
   ${hasX||hasN?`<optgroup label="第一次參加 +5">${hasX?opt("xmas","🎄 聖誕節活動（任何教會的都算）"):""}${hasN?opt("newyear","🎉 元旦活動（1/1 到 1/5）"):""}</optgroup>`:""}
-  <optgroup label="一般活動">${E.CATS.filter(c=>(c[0]!=="xmas"||!hasX)&&(c[0]!=="newyear"||!hasN)).map(([k,e,t])=>opt(k,`${e} ${t}`)).join("")}</optgroup></select></label>
+  <optgroup label="一般活動">${E.CATS.filter(c=>(c[0]!=="xmas"||!hasX)&&(c[0]!=="newyear"||(nyOpen()&&!hasN))).map(([k,e,t])=>opt(k,`${e} ${t}`)).join("")}</optgroup></select></label>
   ${ME.role==="ST"&&l.src==="SS帶來"?`<div class="note" style="margin-top:6px">這天是你帶他來的才報。SS 帶他來的，由 SS 回報。</div>`:""}`;
  const chip=(m,t)=>`<button data-idate="${i}|${m}" class="${it.dmode===m?"on":""}">${t}</button>`;
  return `<div class="item" id="it-${i}"><div class="ih"><b>${a.e} ${a.t}</b>${it.fixed?`<small>登記時一起記下</small>`:`<button class="x" data-rmitem="${i}" aria-label="拿掉${a.t}">✕</button>`}</div>
@@ -259,14 +261,14 @@ function stepAcct(){
  <p class="note" style="margin-top:14px">名字、教會或身分填錯了，請告訴主辦幫你改，分數不會不見。</p>`);
 }
 /* 怎麼算分：[圖示, 項目, 分數, 說明]。抽屜和電腦版右欄共用 */
-const HELP={SS:[["🤝","把生命連結給教師","20","每位生命一次，要填教師全名"],["📘","生命聽課","10 / 6","這位生命第一次聽課 10（不論是 SS 或 ST 帶的），之後每次 6；同一堂課只算一個人"],["🔔","帶生命來教會活動","2","每次都算（同一天同一種活動報一次）"],["🎄","第一次參加聖誕活動","5","選「帶生命來教會活動」→「聖誕節活動」。這位生命第一次去聖誕活動，這次拿 5 分（不是 2 分）。每位生命只有一次，SS、ST 一起看；之後再去，照一般活動算。同一天也去了主日禮拜，兩筆都算"],["🎉","第一次參加元旦活動","5","選「帶生命來教會活動」→「元旦活動」，日期 1/1 到 1/5。和聖誕各算各的，兩個都去就兩個都 +5；每位生命只有一次"],["⛪","第一次參加禮拜","20","每位生命只算一個人（SS、ST 一起看）；那天的主日禮拜不用再報成活動"]],
- ST:[["📮","路傳，留下聯絡方式","2","登記時選「路傳」並選聯絡方式就自動記下，每位一次"],["👋","和 SS 帶來的生命見面","15","登記時選「SS 帶來的」就自動記下，每位一次"],["📜","前言","8","每位一次"],["📘","生命聽課","10 / 6","這位生命第一次聽課 10（不論是 SS 或 ST 帶的），之後每次 6；同一堂課只算一個人"],["🔔","帶生命來教會活動","4","每位生命算 3 次，之後不計分。SS 帶來的生命，那天是你帶他來的才報"],["🎄","第一次參加聖誕活動","5","選「帶生命來教會活動」→「聖誕節活動」。這位生命第一次去聖誕活動，這次拿 5 分（不是 4 分），不佔也不受 3 次限制。每位生命只有一次，SS、ST 一起看；之後再去，照一般活動算。同一天也去了主日禮拜，兩筆都算"],["🎉","第一次參加元旦活動","5","選「帶生命來教會活動」→「元旦活動」，日期 1/1 到 1/5。和聖誕各算各的，一樣不佔 3 次限制；每位生命只有一次"],["🙌","連結給教役者（牧者＆中央教役者）","2","每位一次，要填教役者全名"],["⛪","第一次參加禮拜","20","每位生命只算一個人（SS、ST 一起看）；那天的主日禮拜不用再報成活動"]]};
+const HELP={SS:[["🤝","把生命連結給教師","20","要填教師全名"],["📘","生命聽課","10 / 6","第一次 10，之後每次 6"],["🔔","帶生命來教會活動","2","每次都算"],["🎄","第一次參加聖誕活動","5","第一次去 5，之後照一般活動算"],["🎉","第一次參加元旦活動","5","1/1–1/5。第一次去 5，之後照一般活動算"],["⛪","第一次參加禮拜","20",""]],
+ ST:[["📮","路傳，留下聯絡方式","2","登記時選「路傳」就自動記下"],["👋","和 SS 帶來的生命見面","15","登記時選「SS 帶來的」就自動記下"],["📜","前言","8",""],["📘","生命聽課","10 / 6","第一次 10，之後每次 6"],["🔔","帶生命來教會活動","4","每位生命最多 3 次"],["🎄","第一次參加聖誕活動","5","第一次去 5"],["🎉","第一次參加元旦活動","5","1/1–1/5。第一次去 5"],["🙌","連結給教役者（牧者＆中央教役者）","2","要填教役者全名"],["⛪","第一次參加禮拜","20",""]]};
 const helpTable=(role,notes=true)=>`<table class="help">${HELP[role].map(([e,t,p,s])=>`<tr><td>${e} ${t}${notes&&s?`<small>${s}</small>`:""}</td><td>${p}</td></tr>`).join("")}</table>`;
 function stepHelp(){
  const ss=helpTable("SS"),st=helpTable("ST");
  open(`<h4>怎麼算分</h4><div class="sub">累積 ${E.GOAL} 分達成目標・11/15 到 1/5 發生的事，1/15 前都能補登</div>
  ${ME.role==="SS"?`<h5>SS 學生</h5>${ss}<h5 style="color:#8a93a8">ST 教師（參考）</h5>${st}`:`<h5>ST 教師</h5>${st}<h5 style="color:#8a93a8">SS 學生（參考）</h5>${ss}`}
- <p class="note">「第一次」是看這位生命，不是看回報的人。填錯了就刪掉重報，分數會自動重算。</p>
+ <p class="note">填錯就刪掉重報，分數會自動重算。</p>
  <button class="go soft" data-closesheet>知道了</button>`);
 }
 
@@ -434,7 +436,7 @@ document.addEventListener("click",async e=>{
   const more=fail?`<br><small>第 ${sent.length+1} 項沒送出：${esc(fail)}</small>`:sent.length>1?`<br><small>共 ${sent.length} 項</small>`:/算滿/.test(sent[0].note)?`<br><small>已算滿 3 次，之後再回報的活動不計分</small>`:"";
   const finish=()=>{home(isNew?l.id:null,x);if(isNew)$("#home").scrollTop=0;count(from,myScore());maybeGoal(from);const [hx,hy]=houseXY(l.id);setTimeout(()=>{burst(hx,hy);plus(hx-16,hy-40,"+"+gain);chime()},isNew?650:250);
    toast((isNew?`🏠 ${esc(l.name)} 的小屋蓋好了${gain?`　+${gain} 分`:""}`:gain?`✅ ${esc(l.name)}　+${gain} 分`:`📝 已記下：${esc(l.name)}・${sent.length>1?sent.length+" 項":recName(sent[0])}`)+more)};
-  if(isChurch)setTimeout(()=>scene(l.name,gain,top.cat==="xmas"&&top.gain===5?"🎄 第一次參加聖誕活動":top.cat==="newyear"&&top.gain===5?"🎉 第一次參加元旦活動":top.act==="firstWorship"?"第一次參加禮拜":"一起走進教會的路，又近了一步",finish,top.cat),300);
+  if(isChurch)setTimeout(()=>scene(l.name,gain,sent.length>1?`這次共 ${sent.length} 項`:top.cat==="xmas"&&top.gain===5?"🎄 第一次參加聖誕活動":top.cat==="newyear"&&top.gain===5?"🎉 第一次參加元旦活動":top.act==="firstWorship"?"第一次參加禮拜":"一起走進教會的路，又近了一步",finish,top.cat),300);
   else setTimeout(finish,250);
  }
  else if(d.del!==undefined){
@@ -451,7 +453,7 @@ document.addEventListener("click",async e=>{
    return;
   }
   const loss=myScore()-E.totalOf({...ST,logs:ST.logs.map(y=>y.id===x.id?{...y,deleted:true}:y)},ME);
-  ask("刪除這筆紀錄？",`${esc(l.name)}・${recName(x)}<br>${E.dayLabel(x.date)}・${loss?`總分 <b>${loss>0?"−":"+"}${Math.abs(loss)} 分</b>`:"<b>總分不變</b>"}<br><span style="font-size:13px">${loss!==x.p&&loss?`這筆記 +${x.p}，刪掉後其他紀錄會依日期重算，所以總分實際${loss>=0?"少":"多"} ${Math.abs(loss)} 分`:"刪除後其他紀錄會重新計算分數"}</span>`,"確定刪除",async()=>{
+  ask("刪除這筆紀錄？",`${esc(l.name)}・${recName(x)}<br>${E.dayLabel(x.date)}・${loss?`總分 <b>${loss>0?"−":"+"}${Math.abs(loss)} 分</b>`:"<b>總分不變</b>"}<br><span style="font-size:13px">${loss!==x.p&&loss?`這筆記 +${x.p}，刪掉後其他紀錄的分數會重新計算，所以總分實際${loss>=0?"少":"多"} ${Math.abs(loss)} 分`:"刪除後其他紀錄會重新計算分數"}</span>`,"確定刪除",async()=>{
    const from=myScore(),sx=sleighX();$("#rec-"+x.id)?.classList.add("gone");
    const r=await db.removeLog(ME,x.id);if(r.error)return toast("⚠️ "+esc(r.error));
    await refresh();

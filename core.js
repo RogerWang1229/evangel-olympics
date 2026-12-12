@@ -163,7 +163,7 @@
       let p = 0, note = "";
       if (!a) note = "這個身分沒有這個項目";
       else if (!fits(a, life)) note = "這個項目不適用這位生命";
-      else if (x.act === "firstWorship" && B.worship) note = "這位生命的第一次參加禮拜已經有人回報了（只能算一個人）";
+      else if (x.act === "firstWorship" && B.worship) note = "這位生命的第一次參加禮拜已經有人報過了";
       else if (x.act === "firstWorship") { B.worship = true; p = a.base; }
       else if (a.once) {
         const w = first[u.role + "|" + same(life) + "|" + x.act];
@@ -275,7 +275,9 @@
   function previewMany(st, u, life, items, o = {}) {
     let cur = st, total = 0;
     const rows = items.map((d, i) => {
-      const dd = { ...d, life }, err = checkLog(cur, u, dd, { creating: !!o.creating && i === 0 });
+      const dd = { ...d, life }, opt = { creating: !!o.creating && i === 0 };
+      let err = checkLog(cur, u, dd, opt);
+      if (err && !checkLog(st, u, dd, opt)) err = d.act === "firstWorship" && /主日禮拜/.test(err) ? "上面已經選了這天的主日禮拜，要報「第一次參加禮拜」，請把那張卡按 ✕ 拿掉" : "上面已經選了同一天的同一件事，請改日期，或把其中一張卡按 ✕ 拿掉";
       if (err) return { err };
       const p = preview(cur, u, dd);
       total += p.gain;
@@ -292,15 +294,15 @@
     /* 補報較早的日期時，哪些已經在的紀錄會跟著改分 */
     const moved = after.filter((r) => before[r.id] && before[r.id].p !== r.p);
     const mineMoved = moved.filter((r) => r.user === u.id).map((r) => `${dayLabel(r.date)}那筆 +${before[r.id].p} 改成 +${r.p}`);
-    const othersMoved = moved.some((r) => r.user !== u.id) ? "另一位回報者的紀錄（「第一次」看日期）" : "";
-    const moveNote = mineMoved.length || othersMoved ? "會跟著重算：" + [mineMoved.join("、"), othersMoved].filter(Boolean).join("；") : "";
+    /* 只講自己的紀錄；另一位連結人的分數一樣會自動重算，但不在這裡說 */
+    const moveNote = mineMoved.length ? "會跟著重算：" + mineMoved.join("、") : "";
     /* 另一位連結人（不論 SS 或 ST）同一天回報了同一件事：只提醒，不擋，由主辦確認 */
     const L = byId(st.lives), same = sameLife(st), me = L[d.life], k = me && same(me), a = actOf(u.role, d.act);
     const dup = me && a && !a.once && st.logs.some((y) => !y.deleted && y.act === d.act && y.date === d.date && (d.act !== "event" || (y.cat || "") === (d.cat || ""))
       && L[y.life] && !L[y.life].deleted && L[y.life].owner !== u.id && same(L[y.life]) === k);
     if (dup) return { gain, p: row ? row.p : 0, note: d.act === "lesson" ? "這天另一位連結人也回報了帶他聽課。同一堂課只能算一個人，主辦會再確認" : `這天另一位連結人也回報了帶他參加${catOf(d.cat)?.[2] || "活動"}。如果是同一場，只能算一個人，主辦會再確認` };
     if (row && row.note === "之後的聽課" && gain === row.p && !st.logs.some((y) => !y.deleted && y.life === d.life && y.act === "lesson"))
-      return { gain, p: row.p, note: "已經有人帶這位生命聽過課（「第一次」是看生命，不是看回報的人）" };
+      return { gain, p: row.p, note: "這位生命有聽過課了" };
     if (!row) return { gain, p: 0, note: "" };
     if (!moveNote) return { gain, p: row.p, note: gain === row.p ? row.note || "" : `這筆記 +${row.p}；${gain ? `總分實際 ${gain > 0 ? "+" : ""}${gain}` : "總分不變"}` };
     return { gain, p: row.p, note: `這筆記 +${row.p}（${row.note || "照算"}）；${moveNote}。${gain ? `總分實際 ${gain > 0 ? "+" : ""}${gain}` : "總分不變"}` };
@@ -321,7 +323,7 @@
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const api = { previewMany, START, END, ENTRY_END, GOAL, CHURCHES, CHURCH_LIST, regionOf, CATS, catOf, BONUS, takenBy, autoFor, bonusTaken, GENDERS, DEPTS, HOWS, CONTACTS, PERSON, AUTO, isNew, fits, autoAct, idKeys, ACTS, actOf, actsFor, norm, lifeKey, personKey, okEmail, setClock, iso, today, addDays, dayLabel, lastDay, closed, byId, liveLives, visible, dupMap, score, adjustsOf, totalOf, checkLife, draftLife, checkLog, preview, together, recLabel, esc };
+  const api = { previewMany, NEWYEAR, sameLife, START, END, ENTRY_END, GOAL, CHURCHES, CHURCH_LIST, regionOf, CATS, catOf, BONUS, takenBy, autoFor, bonusTaken, GENDERS, DEPTS, HOWS, CONTACTS, PERSON, AUTO, isNew, fits, autoAct, idKeys, ACTS, actOf, actsFor, norm, lifeKey, personKey, okEmail, setClock, iso, today, addDays, dayLabel, lastDay, closed, byId, liveLives, visible, dupMap, score, adjustsOf, totalOf, checkLife, draftLife, checkLog, preview, together, recLabel, esc };
   g.E = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

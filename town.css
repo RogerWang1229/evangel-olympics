@@ -60,6 +60,8 @@ button{cursor:pointer;background:none;border:0}
 #home .left{position:absolute;left:20px;top:134px;font-family:var(--title);font-size:15px;color:#dfe8ff}
 /* 達成 50 分之後：雪橇停在終點慢慢盤旋，禮物跳一跳，旁邊有星光 */
 #home .route.done{border-top-color:#ffd35a88}
+#home .pts.done #num{color:var(--gold);text-shadow:0 0 14px #ffd35a66}
+.fixedNote{font-size:11px;max-width:120px;text-align:right;line-height:1.4}
 #home .route.done .goal{animation:glow 1.4s infinite alternate,hop 2.6s ease-in-out infinite}
 @keyframes hop{0%,70%,100%{transform:none}80%{transform:translateY(-6px) rotate(-10deg)}90%{transform:translateY(-2px) rotate(7deg)}}
 #home .sleigh.done svg{animation:cruise 3.4s ease-in-out infinite;filter:drop-shadow(0 0 6px #ffd35a99)}
