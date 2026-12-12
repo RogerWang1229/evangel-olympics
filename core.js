@@ -143,15 +143,17 @@
     const rows = st.logs
       .filter((x) => !x.deleted && L[x.life] && !L[x.life].deleted && U[x.user])
       .sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
-    const shared = {}, both = {}, out = [], stEvents = [];
+    const both = {}, out = [], stEvents = [];
     /* 只算一次的項目：同身分、同一位生命，依回報先後，第一筆拿分 */
     const first = {};
     for (const x of [...rows].sort((a, b) => a.at - b.at)) { const u = U[x.user], a = actOf(u.role, x.act);
-      if (a && a.once && x.act !== "firstWorship" && fits(a, L[x.life])) first[u.role + "|" + same(L[x.life]) + "|" + x.act] ||= x; }
+      if (a && a.once && x.act !== "firstWorship" && fits(a, L[x.life])) first[u.role + "|" + same(L[x.life]) + "|" + x.act] ||= x;
+      /* 聖誕、元旦加碼也一樣：同身分先回報的人拿 */
+      if (a && x.act === "event" && x.cat in BONUS && fits(a, L[x.life], x.cat)) first[u.role + "|" + same(L[x.life]) + "|b" + x.cat] ||= x; }
     for (const x of rows) {
       const u = U[x.user], life = L[x.life], a = actOf(u.role, x.act);
       /* 聽課、第一次參加禮拜：SS 和 ST 一起算（同一件事只能歸一個人）；聖誕加碼：各身分各自算 */
-      const S = (shared[u.role + "|" + same(life)] ||= { xmas: [], newyear: [] }), B = (both[same(life)] ||= { lessons: [], worship: false });
+      const B = (both[same(life)] ||= { lessons: [], worship: false });
       let p = 0, note = "";
       if (!a) note = "這個身分沒有這個項目";
       else if (!fits(a, life, x.cat)) note = "這個項目不適用這位生命";
@@ -166,11 +168,11 @@
         p = first ? 10 : 6; note = first ? "第一次聽課" : "之後的聽課";
         B.lessons.push(x.date);
       } else if (x.act === "event") {
-        const bonus = x.cat in BONUS && !S[x.cat].length;
-        if (x.cat in BONUS) S[x.cat].push(x.date);
+        const bonus = x.cat in BONUS && first[u.role + "|" + same(life) + "|b" + x.cat] === x;
         if (bonus) { p = 5; note = x.cat === "xmas" ? "第一次參加聖誕活動，聖誕加碼" : "第一次參加元旦出遊，元旦加碼"; }
         else if (u.role === "SS") p = 2;
         else if (life.src === "SS帶來") note = "SS 帶來的生命，ST 只有第一次聖誕活動、第一次元旦出遊算分";
+        else if (x.cat in BONUS) note = "";
       }
       const row = { ...x, p, note };
       if (x.act === "event" && a && !(a.only && a.only !== life.src) && u.role === "ST") stEvents.push(row);
@@ -210,12 +212,15 @@
     const k = lifeKey({ name, dept: d.dept }), same = (l) => lifeKey(l) === k && near(l.age, age);
     if (liveLives(st).some((l) => l.owner === u.id && same(l))) return { error: "這位生命已經在你的小鎮了" };
     const U = byId(st.users), who = `「${name}・${d.dept}・${age} 歲」`;
-    /* 一位生命最多兩人連結：第三個人只提醒，不擋（可能是同名同部門同年齡的另一個人） */
+    /* 一位生命最多兩人連結（SS＋ST、ST＋ST，不能兩位 SS）。超過只提醒、不擋（可能是同名同部門同年齡的另一個人）
+       別人的教會不顯示名字，只說「你們教會」或「其他教會」 */
     const owners = [...new Set(liveLives(st).filter((l) => l.owner !== u.id && U[l.owner] && same(l)).map((l) => l.owner))].map((id) => U[id]);
-    const ch = new Set(owners.map((o) => o.church)), names = ch.size === 1 && owners[0].church ? `${owners[0].church}教會的 ${owners.map((o) => o.role).join(" 和 ")}` : owners.map((o) => `${o.church ? o.church + "教會的 " : ""}${o.role}`).join("、");
-    if (owners.length >= 2) return { warn: `${names} 已經登記了${who}，每位生命最多兩人連結。如果是同名的另一位生命，可以繼續登記。` };
+    const nm = (o, n = 1) => `${u.church && o.church === u.church ? "你們教會" : "其他教會"}的${n > 1 ? ` ${n} 位` : ""} ${o.role}`;
+    const group = (os) => { const g = {}; for (const o of os) (g[nm(o)] ||= [o, 0])[1]++; return Object.values(g).map(([o, n]) => nm(o, n)).join("、"); };
+    const many = owners.length >= 2 ? "每位生命最多兩人連結" : u.role === "SS" && owners.some((o) => o.role === "SS") ? "每位生命只能有一位 SS 連結（另一位要是 ST）" : "";
+    if (many) return { warn: `${group(owners)} 已經登記了${who}（年齡差 1 歲以內也算），${many}。如果是同名的另一位生命，可以繼續登記。` };
     const other = owners.find((o) => o.role === u.role);
-    if (other) return { warn: `已經有${other.church ? other.church + "教會的 " : "另一位 "}${u.role} 登記了${who}（年齡差 1 歲以內也算）。如果是同一位，你們兩人可以一起照顧；只算一次的項目，誰先回報就歸誰。` };
+    if (other) return { warn: `已經有${nm(other)}登記了${who}（年齡差 1 歲以內也算）。如果是同一位，你們兩人可以一起照顧；只算一次的項目（見面、路傳、前言、連結給教役者、聖誕和元旦加碼），誰先回報就歸誰。` };
     const ss = u.role === "ST" && d.src === "外部" && liveLives(st).some((l) => l.owner !== u.id && U[l.owner]?.role === "SS" && same(l));
     return { warn: ss ? `已經有 SS 登記了${who}。如果他是 SS 帶來的，請回去選「SS 帶來的」。` : "" };
   }

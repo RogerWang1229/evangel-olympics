@@ -223,11 +223,11 @@ function dupGroups(){
  return Object.entries(E.dupMap(ST)).map(([k,v])=>[k,v.filter(l=>has.has(l.id))]).filter(([k,v])=>v.length>1&&R[k]?.note!==dupIds(v)&&Object.keys(overlaps(v)).length>0);
 }
 const dupLives=()=>[...dupGroups(),...manyGroups()].map(g=>g[1]);
-/* 超過兩人：一位生命最多兩人連結，第三個人登記時只提醒，這裡列出來給主辦判斷 */
+/* 超過人數：一位生命最多兩人連結，而且不能兩位 SS；登記時只提醒，這裡列出來給主辦判斷 */
 function manyGroups(){
  const R=ST.resolved||{},U=E.byId(ST.users),m={},idk=lkey();
  for(const l of E.liveLives(ST))if(U[l.owner])(m[idk(l)]||=[]).push(l);
- return Object.entries(m).filter(([k,ls])=>new Set(ls.map(l=>l.owner)).size>2).map(([k,ls])=>["n|"+k,ls]).filter(([k,ls])=>R[k]?.note!==dupIds(ls));
+ return Object.entries(m).filter(([k,ls])=>new Set(ls.map(l=>l.owner)).size>2||new Set(ls.filter(l=>U[l.owner].role==="SS").map(l=>l.owner)).size>1).map(([k,ls])=>["n|"+k,ls]).filter(([k,ls])=>R[k]?.note!==dupIds(ls));
 }
 function byChurch(P){
  const L=E.byId(ST.lives),U=E.byId(ST.users),idk=lkey();
@@ -452,13 +452,13 @@ function okRecs(ls,mk,tag){
 function follow(){
  const D=dupGroups(),X=crossGroups(),S=srcGroups(),N=manyGroups(),U=E.byId(ST.users);
  const idk=lkey(),others=(ls,role)=>{const k=idk(ls[0]);return E.liveLives(ST).filter(l=>idk(l)===k&&U[l.owner]&&U[l.owner].role!==role).map(l=>`${U[l.owner].role} <a href="#" data-person="${l.owner}">${esc(U[l.owner].name)}</a>（${esc(U[l.owner].church)}・${l.src==="外部"?"自己連結":"SS 帶來"}）`)};
- return `<h2>超過兩人連結</h2><div class="sub">每位生命最多兩人連結。第三個人登記時系統只提醒、不擋（可能是同名、同部門、年齡相近的另一位生命）。請問清楚：<br>
+ return `<h2>超過人數</h2><div class="sub">每位生命最多兩人連結（SS＋ST 或 ST＋ST，不能兩位 SS）。超過的人登記時系統只提醒、不擋（可能是同名、同部門、年齡相近的另一位生命）。請問清楚：<br>
  ・<b>是不同的人</b> → 按「確認沒問題」<br>
  ・<b>是同一位</b> → 點名字到他的紀錄，刪掉多出來那個人的紀錄（或請他自己刪掉這位生命）。</div>
  ${N.length?N.map(([k,ls])=>`<div class="card" style="margin-bottom:12px"><div class="filters" style="margin-bottom:8px"><b style="font-size:16px">${esc(ls[0].name)}・${esc(lifeDesc(ls[0]))}</b><span class="count"><span style="color:var(--berry)">${new Set(ls.map(l=>l.owner)).size} 人登記</span></span><button class="btn light small" data-resolve="${esc(k)}">確認沒問題</button></div>
-  ${ls.map(l=>{const u=U[l.owner],rows=SC.filter(x=>x.life===l.id);return `<div class="fRow"><div>${roleTag(u.role)} <a href="#" data-person="${u.id}">${esc(u.name)}</a><div class="diff">${esc(u.church)}・${rows.reduce((n,x)=>n+x.p,0)} 分</div></div><div>${rows.map(x=>chip(u,x,"")).join("")||'<span class="diff">還沒有回報</span>'}</div></div>`}).join("")}</div>`).join(""):`<div class="empty">🎉 目前沒有超過兩人連結的生命</div>`}
+  ${ls.map(l=>{const u=U[l.owner],rows=SC.filter(x=>x.life===l.id);return `<div class="fRow"><div>${roleTag(u.role)} <a href="#" data-person="${u.id}">${esc(u.name)}</a><div class="diff">${esc(u.church)}・${rows.reduce((n,x)=>n+x.p,0)} 分</div></div><div>${rows.map(x=>chip(u,x,"")).join("")||'<span class="diff">還沒有回報</span>'}</div></div>`}).join("")}</div>`).join(""):`<div class="empty">🎉 目前沒有超過人數的生命</div>`}
  <h2>兩人同一天報了同一件事</h2><div class="sub">兩位同身分的人一起照顧同一位生命，同一天報了同一件事（例如同一場活動）。分數只能歸一個人，由主辦自由心證，把不該拿的那一邊「刪掉這筆」。<br>
- 只算一次的項目（連結、見面、路傳、前言、連結教役者）系統已經給先回報的人，不會出現在這裡。如果其實是同名的不同人，按「是不同的人」。</div>
+ 只算一次的項目（連結、見面、路傳、前言、連結教役者、聖誕和元旦加碼）系統已經給先回報的人，不會出現在這裡。如果其實是同名的不同人，按「是不同的人」。</div>
  ${D.length?D.map(([k,ls])=>{const role=U[ls[0].owner].role,mk=overlaps(ls),n=new Set(Object.values(mk)).size,o=others(ls,role);
   return `<div class="card" style="margin-bottom:12px"><div class="filters" style="margin-bottom:8px"><b style="font-size:16px">${esc(ls[0].name)}・${esc(lifeDesc(ls[0]))}</b>${roleTag(role)}<span class="count">${n?`<span style="color:var(--berry)">${n} 件事要確認是誰的</span>`:"沒有要確認的項目"}</span><button class="btn light small" data-resolve="${esc(k)}">是不同的人</button></div>
   ${conflicts(mk)}${okRecs(ls,mk,false)}
