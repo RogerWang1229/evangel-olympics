@@ -172,8 +172,9 @@ function stepAct(dir){
  const off=ST.logs.filter(x=>x.life===l.id&&x.deleted&&x.del_by==="admin").map(x=>({...x,off:1}));
  const all=[...logs,...off].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.at||0)-(b.at||0));
  /* 登記時自動記的見面／路傳被刪掉了，才放回選單讓他補報 */
- const auto=isNew?"":E.autoAct(ME,l),miss=auto&&E.isNew(l)&&!logs.some(x=>x.act===auto)?[E.actOf(ME.role,auto)]:[];
- const list=[...miss,...E.actsFor(ME.role,l)].map(a=>{
+ const auto=isNew?"":E.autoFor(S(),ME,l),miss=auto&&E.isNew(l)&&!logs.some(x=>x.act===auto)?[E.actOf(ME.role,auto)]:[];
+ /* 一起照顧：另一位同身分的人已經報過的「只算一次」項目，不再出現 */
+ const list=[...miss,...E.actsFor(ME.role,l)].filter(a=>!E.takenBy(S(),ME,l,a.k)).map(a=>{
   const done=a.once&&logs.some(x=>x.act===a.k);
   let tag;
   if(done)tag="已回報過";
@@ -447,7 +448,7 @@ document.addEventListener("click",async e=>{
   if(c.error){$("#nh").textContent=c.error;return}
   if(c.warn&&!F.warned){F.warned=true;F.warnText=c.warn;stepNew(c.warn);return}
   /* 還不存，先選第一件事；送出時生命和紀錄一起存 */
-  F.draft=E.draftLife(ME,F);F.life="__new";F.act="";F.auto=E.autoAct(ME,F);
+  F.draft=E.draftLife(ME,F);F.life="__new";F.act="";F.auto=E.autoFor(S(),ME,F.draft);
   /* ST：SS 帶來的 → 見面、路傳 → 路傳，直接問日期 */
   if(F.auto){F.act=F.auto;F.cat="";F.dmode="";F.otherSet=false;stepDate()}else stepAct();
  }

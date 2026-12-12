@@ -125,26 +125,42 @@
     };
   }
 
+  /* 一起照顧：每位生命只算一次的項目，同身分「先回報的人」拿（不看事件日期）。
+     回傳另一位同身分的人已經回報的那一筆（沒有就 undefined）。第一次參加禮拜 SS、ST 一起看，另外處理 */
+  function takenBy(st, u, life, act) {
+    const a = actOf(u.role, act);
+    if (!a || !a.once || act === "firstWorship" || !life) return undefined;
+    const U = byId(st.users), L = byId(st.lives), same = sameLife(st), k = same(life);
+    return st.logs.filter((x) => !x.deleted && x.act === act && x.user !== u.id && U[x.user]?.role === u.role && L[x.life] && !L[x.life].deleted && same(L[x.life]) === k)
+      .sort((x, y) => x.at - y.at)[0];
+  }
+  /* ST 登記新生命自動記的第一件事；另一位 ST 已經報過就不自動記 */
+  const autoFor = (st, u, life) => { const k = autoAct(u, life); return k && !takenBy(st, u, life, k) ? k : ""; };
+
   /* 依事件日期重算所有分數。回傳每筆紀錄加上 p（分）與 note（原因） */
   function score(st) {
     const U = byId(st.users), L = byId(st.lives), same = sameLife(st);
     const rows = st.logs
       .filter((x) => !x.deleted && L[x.life] && !L[x.life].deleted && U[x.user])
       .sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
-    const shared = {}, both = {}, mine = {}, out = [], stEvents = [];
+    const shared = {}, both = {}, out = [], stEvents = [];
+    /* 只算一次的項目：同身分、同一位生命，依回報先後，第一筆拿分 */
+    const first = {};
+    for (const x of [...rows].sort((a, b) => a.at - b.at)) { const u = U[x.user], a = actOf(u.role, x.act);
+      if (a && a.once && x.act !== "firstWorship" && fits(a, L[x.life])) first[u.role + "|" + same(L[x.life]) + "|" + x.act] ||= x; }
     for (const x of rows) {
       const u = U[x.user], life = L[x.life], a = actOf(u.role, x.act);
       /* 聽課、第一次參加禮拜：SS 和 ST 一起算（同一件事只能歸一個人）；聖誕加碼：各身分各自算 */
       const S = (shared[u.role + "|" + same(life)] ||= { xmas: [], newyear: [] }), B = (both[same(life)] ||= { lessons: [], worship: false });
-      const M = (mine[life.id] ||= { done: new Set(), events: 0 });
       let p = 0, note = "";
       if (!a) note = "這個身分沒有這個項目";
       else if (!fits(a, life, x.cat)) note = "這個項目不適用這位生命";
       else if (x.act === "firstWorship" && B.worship) note = "這位生命的第一次參加禮拜已經有人回報了（只能算一個人）";
+      else if (x.act === "firstWorship") { B.worship = true; p = a.base; }
       else if (a.once) {
-        if (x.act === "firstWorship") B.worship = true;
-        if (M.done.has(x.act)) note = "這項每位生命只算一次";
-        else { M.done.add(x.act); p = a.base; }
+        const w = first[u.role + "|" + same(life) + "|" + x.act];
+        if (w === x) p = a.base;
+        else note = w && w.user !== x.user ? `另一位 ${u.role} 已經先回報這一項（每位生命只算一次，看誰先回報）` : "這項每位生命只算一次";
       } else if (x.act === "lesson") {
         const first = !B.lessons.length; /* 依日期排序後的第一筆（同一天看誰先回報），SS、ST 一起看 */
         p = first ? 10 : 6; note = first ? "第一次聽課" : "之後的聽課";
@@ -194,8 +210,12 @@
     const k = lifeKey({ name, dept: d.dept }), same = (l) => lifeKey(l) === k && near(l.age, age);
     if (liveLives(st).some((l) => l.owner === u.id && same(l))) return { error: "這位生命已經在你的小鎮了" };
     const U = byId(st.users), who = `「${name}・${d.dept}・${age} 歲」`;
-    const other = liveLives(st).find((l) => l.owner !== u.id && U[l.owner]?.role === u.role && same(l));
-    if (other) return { warn: `已經有另一位 ${u.role} 登記了${who}（年齡差 1 歲以內也算）。如果是同一位，每一項分數只能有一個人拿，主辦會再向教會確認。` };
+    /* 一位生命最多兩人連結：第三個人只提醒，不擋（可能是同名同部門同年齡的另一個人） */
+    const owners = [...new Set(liveLives(st).filter((l) => l.owner !== u.id && U[l.owner] && same(l)).map((l) => l.owner))].map((id) => U[id]);
+    const ch = new Set(owners.map((o) => o.church)), names = ch.size === 1 && owners[0].church ? `${owners[0].church}教會的 ${owners.map((o) => o.role).join(" 和 ")}` : owners.map((o) => `${o.church ? o.church + "教會的 " : ""}${o.role}`).join("、");
+    if (owners.length >= 2) return { warn: `${names} 已經登記了${who}，每位生命最多兩人連結。如果是同名的另一位生命，可以繼續登記。` };
+    const other = owners.find((o) => o.role === u.role);
+    if (other) return { warn: `已經有${other.church ? other.church + "教會的 " : "另一位 "}${u.role} 登記了${who}（年齡差 1 歲以內也算）。如果是同一位，你們兩人可以一起照顧；只算一次的項目，誰先回報就歸誰。` };
     const ss = u.role === "ST" && d.src === "外部" && liveLives(st).some((l) => l.owner !== u.id && U[l.owner]?.role === "SS" && same(l));
     return { warn: ss ? `已經有 SS 登記了${who}。如果他是 SS 帶來的，請回去選「SS 帶來的」。` : "" };
   }
@@ -218,9 +238,10 @@
     if (!a) return "還沒選做了什麼";
     if (!fits(a, life, d.act === "event" ? d.cat : undefined)) return d.act === "event" && life.src === "SS帶來" ? "SS 帶來的生命，ST 只能回報聖誕節活動、元旦出遊" : "這個項目不適用這位生命";
     if (d.act === "event" && !catOf(d.cat)) return "還沒選哪一種活動";
+    if (takenBy(st, u, life, d.act)) return `另一位 ${u.role} 已經回報過這一項了（每位生命只算一次，看誰先回報）`;
     /* 新版生命：見面、路傳在登記時自動記；之後只有被刪掉了才能補報 */
     if (isNew(life)) {
-      const auto = autoAct(u, life), creating = o.creating || life.id === "__new";
+      const auto = autoFor(st, u, life), creating = o.creating || life.id === "__new";
       if (creating && auto && d.act !== auto) return "這位生命登記時會自動記下第一件事";
       if (AUTO.includes(d.act) && d.act !== auto) return "這個項目不適用這位生命";
     }
@@ -279,7 +300,7 @@
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const api = { START, END, ENTRY_END, GOAL, CHURCHES, CHURCH_LIST, regionOf, CATS, catOf, BONUS, GENDERS, DEPTS, HOWS, CONTACTS, PERSON, AUTO, isNew, fits, autoAct, idKeys, ACTS, actOf, actsFor, norm, lifeKey, personKey, okEmail, setClock, iso, today, addDays, dayLabel, lastDay, closed, byId, liveLives, visible, dupMap, score, adjustsOf, totalOf, checkLife, draftLife, checkLog, preview, together, recLabel, esc };
+  const api = { START, END, ENTRY_END, GOAL, CHURCHES, CHURCH_LIST, regionOf, CATS, catOf, BONUS, takenBy, autoFor, GENDERS, DEPTS, HOWS, CONTACTS, PERSON, AUTO, isNew, fits, autoAct, idKeys, ACTS, actOf, actsFor, norm, lifeKey, personKey, okEmail, setClock, iso, today, addDays, dayLabel, lastDay, closed, byId, liveLives, visible, dupMap, score, adjustsOf, totalOf, checkLife, draftLife, checkLog, preview, together, recLabel, esc };
   g.E = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
