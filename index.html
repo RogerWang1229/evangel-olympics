@@ -135,7 +135,7 @@ function home(riseId,from){
  ${closed?`<div class="closedBar">🎄 回報已在 1/15 截止，謝謝這一季一起傳道。<br>紀錄還看得到，不能再新增或刪除。</div>`:""}
  <h3><span>我的生命（${L.length}）</span><span style="font-size:13px">${closed||!L.length?"":"點一下回報"}</span></h3>
  ${L.length?"":`<div class="empty">還沒有小屋。<br>邀請到一位生命，就在下面幫他蓋一棟 🏠</div>`}
- ${L.map((l,i)=>{const logs=logsOf(l.id),p=logs.reduce((n,x)=>n+x.p,0);return `<button class="life" style="animation-delay:${Math.min(i,8)*.05}s" data-life="${l.id}" aria-label="${esc(l.name)}，${esc(lifeSub(l))}，點一下回報"><span class="ic">🏠</span><div><b>${esc(l.name)}${ME.role==="ST"?(l.src==="SS帶來"?'<span class="tag">SS 帶來</span>':'<span class="tag out">自己接觸</span>'):""}</b><span>${esc(lifeSub(l))}・${logs.length?`${logs.length} 筆・${p} 分`:"還沒有回報"}</span></div><span class="lamps" title="最近 6 筆回報，一盞燈是一筆，紅色是聖誕活動">${logs.slice(-6).map(a=>`<i class="${a.cat==="xmas"?"x":"on"}"></i>`).join("")||"<i></i>"}</span></button>`}).join("")}
+ ${L.map((l,i)=>{const logs=logsOf(l.id),p=logs.reduce((n,x)=>n+x.p,0);return `<button class="life" style="animation-delay:${Math.min(i,8)*.05}s" data-life="${l.id}" aria-label="${esc(l.name)}，${esc(lifeSub(l))}，點一下回報"><span class="ic">🏠</span><div><b>${esc(l.name)}${ME.role==="ST"?(l.src==="SS帶來"?'<span class="tag">SS 帶來</span>':'<span class="tag out">自己連結</span>'):""}</b><span>${esc(lifeSub(l))}・${logs.length?`${logs.length} 筆・${p} 分`:"還沒有回報"}</span></div><span class="lamps" title="最近 6 筆回報，一盞燈是一筆，紅色是聖誕活動">${logs.slice(-6).map(a=>`<i class="${a.cat==="xmas"?"x":"on"}"></i>`).join("")||"<i></i>"}</span></button>`}).join("")}
  ${closed?"":`<button class="addLife" id="add">＋ 邀請到一位新的生命</button>`}
  ${(()=>{const A=(ST.adjusts||[]).filter(a=>a.key===E.personKey(ME)&&!a.deleted).sort((a,b)=>(a.at||0)-(b.at||0));if(!A.length)return "";
   return `<h3 style="margin-top:22px"><span>其他分數</span><span style="font-size:13px">${ME.role==="ST"?"有問題可以問主辦":"有問題可以問教會的 ST"}</span></h3>${A.map(a=>`<div class="adj${a.deleted?" off":""}"><div><b>${a.kind==="期初"?"📋 之前在表單回報的分數":"✏️ 主辦調整"}</b>${a.reason?`<span>${esc(a.reason)}</span>`:""}${a.deleted?`<span>主辦已撤回，不列入計分</span>`:""}</div><b class="n">${a.deleted?"+0":(a.points>0?"+":"")+a.points}</b></div>`).join("")}`})()}
@@ -225,7 +225,7 @@ function stepNew(warn){
  <div class="field"><span>性別</span><div class="seg">${E.GENDERS.map(v=>`<button data-lgen="${v}" class="${F.gender===v?"on":""}">${v}</button>`).join("")}</div></div>
  <label class="field"><span>年齡</span><input id="la" type="number" inputmode="numeric" min="6" max="99" placeholder="例如：17" value="${esc(F.age||"")}"></label>
  <div class="field"><span>部門</span><div class="seg">${E.DEPTS.map(v=>seg("dept",v)).join("")}</div></div>
- ${st?`<div class="field"><span>他是…</span><div class="seg">${seg("src","SS帶來","SS 帶來的")}${seg("src","外部","我自己接觸的")}</div></div>`:""}
+ ${st?`<div class="field"><span>他是…</span><div class="seg">${seg("src","SS帶來","SS 帶來的")}${seg("src","外部","我自己連結的")}</div></div>`:""}
  ${st&&F.src==="SS帶來"?`<label class="field"><span>帶他來的 SS 全名</span><input id="lss" placeholder="請填全名，不要用暱稱" value="${esc(F.ssName||"")}" maxlength="20" autocomplete="off"></label>`:""}
  ${!st||F.src==="外部"?`<div class="field"><span>怎麼認識的？</span><div class="seg three">${E.HOWS.map(v=>seg("how",v)).join("")}</div></div>`:""}
  ${st&&F.src==="外部"&&F.how==="路傳"?`<div class="field"><span>他留下的聯絡方式（不用填號碼或帳號）</span><div class="seg three">${E.CONTACTS.map(v=>seg("contact",v)).join("")}</div></div>`:""}
@@ -245,7 +245,7 @@ function stepAcct(){
 }
 /* 怎麼算分：[圖示, 項目, 分數, 說明]。抽屜和電腦版右欄共用 */
 const HELP={SS:[["🤝","把生命連結給教師","20","每位生命一次，要填教師全名"],["📘","生命聽課","10 / 6","這位生命第一次聽課 10（不論是 SS 或 ST 帶的），之後每次 6；同一堂課只算一個人"],["🔔","帶生命來教會活動","2","每次都算（同一天同一種活動報一次）"],["🎄","第一次參加聖誕活動","5","選「帶生命來教會活動」→「聖誕節活動」。這位生命第一次去聖誕活動，這次拿 5 分（不是 2 分）。同一天也去了主日禮拜，兩筆都算"],["🎉","第一次參加元旦出遊","5","選「帶生命來教會活動」→「元旦出遊」，日期選 1/1。和聖誕各算各的，兩個都去就兩個都 +5"],["⛪","第一次參加禮拜","20","每位生命只算一個人（SS、ST 一起看）；那天的主日禮拜不用再報成活動"]],
- ST:[["📮","路傳，留下聯絡方式","2","登記時選「路傳」並選聯絡方式就自動記下，每位一次"],["👋","和 SS 帶來的生命見面","15","登記時選「SS 帶來的」就自動記下，每位一次"],["📜","前言","8","每位一次"],["📘","生命聽課","10 / 6","這位生命第一次聽課 10（不論是 SS 或 ST 帶的），之後每次 6；同一堂課只算一個人"],["🔔","帶生命來教會活動","4","自己接觸的生命，每位算前 3 次，之後不計分。看回報先後，不是活動日期；幾位 ST 登記同一位生命時，合計只算 3 次"],["🎄","第一次參加聖誕活動","5","選「帶生命來教會活動」→「聖誕節活動」。這位生命第一次去聖誕活動，這次拿 5 分（不是 4 分），不佔也不受 3 次限制。SS 帶來的生命也可以報。同一天也去了主日禮拜，兩筆都算"],["🎉","第一次參加元旦出遊","5","選「帶生命來教會活動」→「元旦出遊」，日期選 1/1。和聖誕各算各的，一樣不佔 3 次限制，SS 帶來的生命也可以報"],["🙌","連結給教役者","2","每位一次，要填教役者全名"],["⛪","第一次參加禮拜","20","每位生命只算一個人（SS、ST 一起看）；那天的主日禮拜不用再報成活動"]]};
+ ST:[["📮","路傳，留下聯絡方式","2","登記時選「路傳」並選聯絡方式就自動記下，每位一次"],["👋","和 SS 帶來的生命見面","15","登記時選「SS 帶來的」就自動記下，每位一次"],["📜","前言","8","每位一次"],["📘","生命聽課","10 / 6","這位生命第一次聽課 10（不論是 SS 或 ST 帶的），之後每次 6；同一堂課只算一個人"],["🔔","帶生命來教會活動","4","自己連結的生命，每位算前 3 次，之後不計分。看回報先後，不是活動日期；幾位 ST 登記同一位生命時，合計只算 3 次"],["🎄","第一次參加聖誕活動","5","選「帶生命來教會活動」→「聖誕節活動」。這位生命第一次去聖誕活動，這次拿 5 分（不是 4 分），不佔也不受 3 次限制。SS 帶來的生命也可以報。同一天也去了主日禮拜，兩筆都算"],["🎉","第一次參加元旦出遊","5","選「帶生命來教會活動」→「元旦出遊」，日期選 1/1。和聖誕各算各的，一樣不佔 3 次限制，SS 帶來的生命也可以報"],["🙌","連結給教役者（牧者＆中央教役者）","2","每位一次，要填教役者全名"],["⛪","第一次參加禮拜","20","每位生命只算一個人（SS、ST 一起看）；那天的主日禮拜不用再報成活動"]]};
 const helpTable=(role,notes=true)=>`<table class="help">${HELP[role].map(([e,t,p,s])=>`<tr><td>${e} ${t}${notes&&s?`<small>${s}</small>`:""}</td><td>${p}</td></tr>`).join("")}</table>`;
 function stepHelp(){
  const ss=helpTable("SS"),st=helpTable("ST");

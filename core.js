@@ -41,7 +41,7 @@
       { k: "intro", e: "📜", t: "前言", base: 8, once: true },
       { k: "lesson", e: "📘", t: "生命聽課", base: 10 },
       { k: "event", e: "🔔", t: "帶生命來教會活動", base: 4, only: "外部" },
-      { k: "pastor", e: "🙌", t: "連結給教役者", base: 2, once: true },
+      { k: "pastor", e: "🙌", t: "連結給教役者（牧者＆中央教役者）", base: 2, once: true },
       { k: "firstWorship", e: "⛪", t: "第一次參加禮拜", base: 20, once: true },
     ],
   };
@@ -56,7 +56,7 @@
     return ACTS[role].filter((a) => fits(a, l) && !(isNew(l) && AUTO.includes(a.k))); };
   /* 要多填名字的項目 */
   const PERSON = { link: "教師全名", pastor: "教役者全名" };
-  /* ST 登記新生命時，第一件事由系統決定：SS 帶來 → 見面；自己接觸且路傳 → 路傳；其他照選 */
+  /* ST 登記新生命時，第一件事由系統決定：SS 帶來 → 見面；自己連結且路傳 → 路傳；其他照選 */
   const autoAct = (u, d) => u.role !== "ST" ? "" : d.src === "SS帶來" ? "meet" : d.how === "路傳" ? "street" : "";
 
   const norm = (s) => String(s || "").normalize("NFKC").replace(/\s+/g, "").toLowerCase();
@@ -187,7 +187,7 @@
     if (!GENDERS.includes(d.gender)) return { error: "請選這位生命的性別" };
     if (!d.age && d.age !== 0 || !Number.isInteger(age) || age < 6 || age > 99) return { error: "請填年齡（6 到 99 的數字）" };
     if (!DEPTS.includes(d.dept)) return { error: "請選部門" };
-    if (u.role === "ST" && !["外部", "SS帶來"].includes(d.src)) return { error: "請選是 SS 帶來的，還是自己接觸的" };
+    if (u.role === "ST" && !["外部", "SS帶來"].includes(d.src)) return { error: "請選是 SS 帶來的，還是自己連結的" };
     if (u.role === "ST" && d.src === "SS帶來" && !String(d.ssName || "").trim()) return { error: "請填帶他來的 SS 全名" };
     if ((u.role === "SS" || d.src === "外部") && !HOWS.includes(d.how)) return { error: "請選怎麼認識的" };
     if (u.role === "ST" && d.src === "外部" && d.how === "路傳" && !CONTACTS.includes(d.contact)) return { error: "請選他留下的聯絡方式" };
