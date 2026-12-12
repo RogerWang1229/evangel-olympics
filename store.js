@@ -23,6 +23,8 @@
   }
   const clone = (x) => (x ? JSON.parse(JSON.stringify(x)) : null);
   const ok = (v) => Promise.resolve(v);
+  /* 連結給教師／教役者：記下對方全名 */
+  const person = (d) => (E.PERSON[d.act] && String(d.person || "").trim() ? { person: String(d.person).trim().slice(0, 20) } : {});
   /* 後台共用一個帳號，所以每次動作都記下是哪位主辦 */
   let bossName = "";
   const boss = () => "主辦" + (bossName ? "・" + bossName : "");
@@ -82,7 +84,7 @@
     addLife(u, d) {
       const s = load(), c = E.checkLife(s, u, d);
       if (c.error) return ok(c);
-      const l = { id: uid(), owner: u.id, name: d.name.trim(), school: d.school.trim(), src: u.role === "SS" ? "SS帶來" : d.src, at: Date.now() };
+      const l = { ...E.draftLife(u, d), id: uid(), at: Date.now() };
       s.lives.push(l); audit(s, who(u), "新增生命", "life", null, l); save(s);
       return ok({ life: clone(l), warn: c.warn });
     },
@@ -90,7 +92,7 @@
       const s = load(), error = E.checkLog(s, u, d);
       if (error) return ok({ error });
       const pv = E.preview(s, u, d);
-      const x = { id: uid(), user: u.id, life: d.life, act: d.act, cat: d.act === "event" ? d.cat : "", date: d.date, at: Date.now() };
+      const x = { id: uid(), user: u.id, life: d.life, act: d.act, cat: d.act === "event" ? d.cat : "", date: d.date, at: Date.now(), ...person(d) };
       s.logs.push(x); audit(s, who(u), "回報", "log", null, x); save(s);
       return ok({ log: clone(x), ...pv });
     },
@@ -99,10 +101,10 @@
       const s = load(), c = E.checkLife(s, u, d);
       if (c.error) return ok(c);
       const l = { ...E.draftLife(u, d), id: uid(), at: Date.now() };
-      const s2 = { ...s, lives: [...s.lives, l] }, lg = { ...g, life: l.id }, error = E.checkLog(s2, u, lg);
+      const s2 = { ...s, lives: [...s.lives, l] }, lg = { ...g, life: l.id }, error = E.checkLog(s2, u, lg, { creating: true });
       if (error) return ok({ error });
       const pv = E.preview(s2, u, lg);
-      const x = { id: uid(), user: u.id, life: l.id, act: g.act, cat: g.act === "event" ? g.cat : "", date: g.date, at: Date.now() };
+      const x = { id: uid(), user: u.id, life: l.id, act: g.act, cat: g.act === "event" ? g.cat : "", date: g.date, at: Date.now(), ...person(g) };
       s.lives.push(l); audit(s, who(u), "新增生命", "life", null, clone(l));
       s.logs.push(x); audit(s, who(u), "回報", "log", null, x); save(s);
       return ok({ life: clone(l), log: clone(x), ...pv });

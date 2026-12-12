@@ -19,6 +19,10 @@
     ["outing", "🏕️", "出遊營會"], ["class", "🎨", "才藝／講座"], ["other", "✨", "其他聚會"],
   ];
   const catOf = (k) => CATS.find((c) => c[0] === k);
+  /* 登記生命的選項 */
+  const DEPTS = ["國高中部", "大學部", "青年部", "長年部"];
+  const HOWS = ["路傳", "朋友", "同學", "同事", "家人", "其他"];
+  const CONTACTS = ["電話", "社群媒體", "其他"];
 
   /* 回報項目。base = 基本分；once = 每位生命只算一次；only = 只適用某種生命 */
   const ACTS = {
@@ -39,15 +43,40 @@
     ],
   };
   const actOf = (role, k) => (ACTS[role] || []).find((a) => a.k === k);
-  /* 這位生命可以回報哪些項目 */
-  const actsFor = (role, src) => ACTS[role].filter((a) => !a.only || a.only === src);
+  /* 新版登記（有部門）的生命：見面、路傳在登記時就自動記了，之後不再出現 */
+  const AUTO = ["meet", "street"];
+  const isNew = (l) => !!(l && l.dept);
+  /* 這個項目適不適用這位生命。ST 對 SS 帶來的生命也可以報聖誕活動（主辦 12/12 決定），其他活動不行 */
+  const fits = (a, life, cat) => !a.only || a.only === life.src || (a.k === "event" && life.src === "SS帶來" && (cat === undefined || cat === "xmas"));
+  /* 這位生命可以回報哪些項目（life 可以是舊的 src 字串） */
+  const actsFor = (role, life) => { const l = typeof life === "string" ? { src: life } : life || {};
+    return ACTS[role].filter((a) => fits(a, l) && !(isNew(l) && AUTO.includes(a.k))); };
+  /* 要多填名字的項目 */
+  const PERSON = { link: "教師全名", pastor: "教役者全名" };
+  /* ST 登記新生命時，第一件事由系統決定：SS 帶來 → 見面；自己接觸且路傳 → 路傳；其他照選 */
+  const autoAct = (u, d) => u.role !== "ST" ? "" : d.src === "SS帶來" ? "meet" : d.how === "路傳" ? "street" : "";
 
   const norm = (s) => String(s || "").normalize("NFKC").replace(/\s+/g, "").toLowerCase();
   /* 生命的比對鍵：名字＋學校正規化後做雜湊。雲端只把這個鍵給別人，不給名字和學校 */
   function h53(str) { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
     h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
     return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); }
-  const lifeKey = (l) => l.key || h53(norm(l.name) + "|" + norm(l.school));
+  /* 新版：全名＋部門；舊版（測試期間登記的）：名字＋學校 */
+  const lifeKey = (l) => l.key || (l.dept ? h53(norm(l.name) + "|" + l.dept) : h53(norm(l.name) + "|" + norm(l.school)));
+  const near = (a, b) => a == null || b == null || a === "" || b === "" || Math.abs(+a - +b) <= 1;
+  /* 同一位生命的鍵：同一個 lifeKey 裡，再依年齡分群（相差不超過 1 歲算同一群）。沒有年齡的舊資料不分群 */
+  function idKeys(st) {
+    const g = {};
+    for (const l of st.lives) (g[lifeKey(l)] ||= []).push(l);
+    const m = {};
+    for (const [k, arr] of Object.entries(g)) {
+      const aged = arr.filter((l) => l.age != null && l.age !== "").sort((a, b) => a.age - b.age);
+      let c = 0, start = null;
+      for (const l of aged) { if (start != null && l.age - start > 1) c++; if (start == null || l.age - start > 1) start = l.age; m[l.id] = c ? k + "#" + c : k; }
+      for (const l of arr) if (!(l.id in m)) m[l.id] = k;
+    }
+    return (l) => m[l.id] || lifeKey(l);
+  }
   const personKey = (p) => [p.church, p.role, norm(p.name)].join("|");
   const okEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s || "").trim());
 
@@ -72,11 +101,11 @@
 
   /* 同一身分有兩人以上登記同一位生命 → 需要主辦確認 */
   function dupMap(st) {
-    const U = byId(st.users), m = {};
+    const U = byId(st.users), m = {}, idk = idKeys(st);
     for (const l of liveLives(st)) {
       const u = U[l.owner];
       if (!u) continue;
-      const k = u.role + "|" + lifeKey(l);
+      const k = u.role + "|" + idk(l);
       (m[k] ||= []).push(l);
     }
     return m;
@@ -85,10 +114,10 @@
   /* 算分時「哪些登記算同一位生命」：預設同名同校就是同一位；
      主辦在待確認按過「是不同的人」的，就各算各的（同身分的鍵是 role|lifeKey，SS 和 ST 之間是 x|lifeKey） */
   function sameLife(st) {
-    const U = byId(st.users), R = st.resolved || {};
+    const U = byId(st.users), R = st.resolved || {}, idk = idKeys(st);
     const marked = (k, id) => String((R[k] && R[k].note) || "").split(",").includes(id);
     return (l) => {
-      const role = (U[l.owner] || {}).role || "", lk = lifeKey(l);
+      const role = (U[l.owner] || {}).role || "", lk = idk(l);
       return (marked(role + "|" + lk, l.id) ? "id:" + l.id : lk) + (marked("x|" + lk, l.id) ? "|" + role : "");
     };
   }
@@ -107,7 +136,7 @@
       const M = (mine[life.id] ||= { done: new Set(), events: 0 });
       let p = 0, note = "";
       if (!a) note = "這個身分沒有這個項目";
-      else if (a.only && a.only !== life.src) note = "這個項目不適用這位生命";
+      else if (!fits(a, life, x.cat)) note = "這個項目不適用這位生命";
       else if (x.act === "firstWorship" && B.worship) note = "這位生命的第一次參加禮拜已經有人回報了（只能算一個人）";
       else if (a.once) {
         if (x.act === "firstWorship") B.worship = true;
@@ -122,6 +151,7 @@
         if (x.cat === "xmas") S.xmas.push(x.date);
         if (firstXmas) { p = 5; note = "第一次參加聖誕活動，聖誕加碼"; }
         else if (u.role === "SS") p = 2;
+        else if (life.src === "SS帶來") note = "SS 帶來的生命，ST 只有第一次聖誕活動算分";
       }
       const row = { ...x, p, note };
       if (x.act === "event" && a && !(a.only && a.only !== life.src) && u.role === "ST") stEvents.push(row);
@@ -149,21 +179,30 @@
 
   /* 新增生命前檢查。error 擋下；warn 只提醒 */
   function checkLife(st, u, d) {
-    const name = String(d.name || "").trim(), school = String(d.school || "").trim();
-    if (!name) return { error: "請填名字或暱稱" };
-    if (!school) return { error: "請填學校，之後才分得出同名的人" };
-    if (u.role === "ST" && !["外部", "SS帶來"].includes(d.src)) return { error: "請選這位生命是怎麼認識的" };
-    const k = lifeKey({ name, school });
-    if (liveLives(st).some((l) => l.owner === u.id && lifeKey(l) === k)) return { error: "這位生命已經在你的小鎮了" };
-    const U = byId(st.users);
-    const other = liveLives(st).find((l) => l.owner !== u.id && U[l.owner]?.role === u.role && lifeKey(l) === k);
-    if (other) return { warn: `已經有另一位 ${u.role} 登記了「${name}・${school}」。如果是同一位，每一項分數只能有一個人拿，主辦會再向教會確認。` };
-    const ss = u.role === "ST" && d.src === "外部" && liveLives(st).some((l) => l.owner !== u.id && U[l.owner]?.role === "SS" && lifeKey(l) === k);
-    return { warn: ss ? `已經有 SS 登記了「${name}・${school}」。如果他是 SS 帶來的，請回去選「SS 帶來」。` : "" };
+    const name = String(d.name || "").trim(), age = +d.age;
+    if (!name) return { error: "請填這位生命的全名" };
+    if (!d.age && d.age !== 0 || !Number.isInteger(age) || age < 6 || age > 99) return { error: "請填年齡（6 到 99 的數字）" };
+    if (!DEPTS.includes(d.dept)) return { error: "請選部門" };
+    if (u.role === "ST" && !["外部", "SS帶來"].includes(d.src)) return { error: "請選是 SS 帶來的，還是自己接觸的" };
+    if (u.role === "ST" && d.src === "SS帶來" && !String(d.ssName || "").trim()) return { error: "請填帶他來的 SS 全名" };
+    if ((u.role === "SS" || d.src === "外部") && !HOWS.includes(d.how)) return { error: "請選怎麼認識的" };
+    if (u.role === "ST" && d.src === "外部" && d.how === "路傳" && !CONTACTS.includes(d.contact)) return { error: "請選他留下的聯絡方式" };
+    const k = lifeKey({ name, dept: d.dept }), same = (l) => lifeKey(l) === k && near(l.age, age);
+    if (liveLives(st).some((l) => l.owner === u.id && same(l))) return { error: "這位生命已經在你的小鎮了" };
+    const U = byId(st.users), who = `「${name}・${d.dept}・${age} 歲」`;
+    const other = liveLives(st).find((l) => l.owner !== u.id && U[l.owner]?.role === u.role && same(l));
+    if (other) return { warn: `已經有另一位 ${u.role} 登記了${who}（年齡差 1 歲以內也算）。如果是同一位，每一項分數只能有一個人拿，主辦會再向教會確認。` };
+    const ss = u.role === "ST" && d.src === "外部" && liveLives(st).some((l) => l.owner !== u.id && U[l.owner]?.role === "SS" && same(l));
+    return { warn: ss ? `已經有 SS 登記了${who}。如果他是 SS 帶來的，請回去選「SS 帶來的」。` : "" };
   }
 
   /* 還沒存進去的新生命（登記時先拿來試算、檢查第一件事） */
-  const draftLife = (u, d) => ({ id: "__new", owner: u.id, name: String(d.name || "").trim(), school: String(d.school || "").trim(), src: u.role === "SS" ? "SS帶來" : d.src, at: Infinity });
+  const draftLife = (u, d) => {
+    const st = u.role === "ST" ? d.src : "SS帶來", out = st === "外部" || u.role === "SS";
+    return { id: "__new", owner: u.id, name: String(d.name || "").trim(), age: +d.age, dept: d.dept, src: st,
+      how: out ? d.how : "", ss_name: st === "SS帶來" && u.role === "ST" ? String(d.ssName || "").trim() : "",
+      contact: u.role === "ST" && st === "外部" && d.how === "路傳" ? d.contact : "", at: Infinity };
+  };
 
   /* 送出回報前檢查。回傳錯誤文字，空字串代表可以送出 */
   /* o.admin：主辦修改紀錄時用同一套規則，只是 1/15 之後也能改 */
@@ -173,8 +212,14 @@
     if (!life) return "找不到這位生命";
     const a = actOf(u.role, d.act);
     if (!a) return "還沒選做了什麼";
-    if (a.only && a.only !== life.src) return "這個項目不適用這位生命";
+    if (!fits(a, life, d.act === "event" ? d.cat : undefined)) return d.act === "event" && life.src === "SS帶來" ? "SS 帶來的生命，ST 只能回報聖誕節活動" : "這個項目不適用這位生命";
     if (d.act === "event" && !catOf(d.cat)) return "還沒選哪一種活動";
+    /* 新版生命：見面、路傳在登記時自動記；之後只有被刪掉了才能補報 */
+    if (isNew(life)) {
+      const auto = autoAct(u, life), creating = o.creating || life.id === "__new";
+      if (creating && auto && d.act !== auto) return "這位生命登記時會自動記下第一件事";
+      if (AUTO.includes(d.act) && d.act !== auto) return "這個項目不適用這位生命";
+    }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date || "")) return "還沒選日期";
     if (d.date < START) return "只收 11/15 之後發生的事";
     if (d.date > END) return "只收 12/31 之前發生的事";
@@ -187,6 +232,7 @@
     if (off.some((x) => x.date === d.date && (x.cat || "") === (d.act === "event" ? d.cat || "" : ""))) return "這天的這筆經主辦確認後不列入計分。如果是之後才做到，請選實際做到的那一天";
     if (d.act === "event" && d.cat === "worship" && mine.some((x) => x.act === "firstWorship" && x.date === d.date)) return "這天已經回報「第一次參加禮拜」，同一場禮拜不用再報一次";
     if (d.act === "firstWorship" && mine.some((x) => x.act === "event" && x.cat === "worship" && x.date === d.date)) return "這天已經把主日禮拜報成活動了，要改成「第一次參加禮拜」請先刪掉那筆";
+    if (PERSON[d.act] && !o.admin && !String(d.person || "").trim()) return `請填${PERSON[d.act]}`;
     return "";
   }
 
@@ -228,7 +274,7 @@
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const api = { START, END, ENTRY_END, GOAL, CHURCHES, CHURCH_LIST, regionOf, CATS, catOf, ACTS, actOf, actsFor, norm, lifeKey, personKey, okEmail, setClock, iso, today, addDays, dayLabel, lastDay, closed, byId, liveLives, visible, dupMap, score, adjustsOf, totalOf, checkLife, draftLife, checkLog, preview, together, recLabel, esc };
+  const api = { START, END, ENTRY_END, GOAL, CHURCHES, CHURCH_LIST, regionOf, CATS, catOf, DEPTS, HOWS, CONTACTS, PERSON, AUTO, isNew, fits, autoAct, idKeys, ACTS, actOf, actsFor, norm, lifeKey, personKey, okEmail, setClock, iso, today, addDays, dayLabel, lastDay, closed, byId, liveLives, visible, dupMap, score, adjustsOf, totalOf, checkLife, draftLife, checkLog, preview, together, recLabel, esc };
   g.E = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

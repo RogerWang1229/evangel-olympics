@@ -18,6 +18,8 @@
   }
   const sess = () => { try { return JSON.parse(localStorage.getItem(SESSION)) || {}; } catch (e) { return {}; } };
   const auth = () => ({ p_uid: sess().id || null, p_token: sess().token || null });
+  const lifeArgs = (u, d) => { const l = E.draftLife(u, d);
+    return { p_name: l.name, p_age: l.age, p_dept: l.dept, p_how: l.how || "", p_src: l.src, p_ss: l.ss_name || "", p_contact: l.contact || "", p_key: E.lifeKey(l) }; };
   let pw = sessionStorage.getItem(ADMIN) || "", bossName = "", last = "";
   const norm = (s) => ({ users: [], lives: [], logs: [], adjusts: [], audit: [], resolved: {}, ...s });
 
@@ -49,29 +51,29 @@
     setMe() {},
     async logout() { localStorage.removeItem(SESSION); },
 
+    /* 新版登記：全名、年齡、部門、怎麼認識的（ST 選 SS 帶來要填 SS 全名；路傳要選聯絡方式種類） */
     async addLife(u, d) {
       const s = await state(), c = E.checkLife(s, u, d);
       if (c.error) return c;
-      const name = d.name.trim(), school = d.school.trim();
-      const r = await rpc("ev_add_life", { ...auth(), p_name: name, p_school: school, p_key: E.lifeKey({ name, school }), p_src: u.role === "SS" ? "SS帶來" : d.src });
+      const r = await rpc("ev_add_life_v2", { ...auth(), ...lifeArgs(u, d) });
       return r.error ? r : { life: r.life, warn: c.warn };
     },
     async addLog(u, d) {
       const s = await state(), error = E.checkLog(s, u, d);
       if (error) return { error };
       const pv = E.preview(s, u, d);
-      const r = await rpc("ev_add_log", { ...auth(), p_life: d.life, p_act: d.act, p_cat: d.cat || "", p_date: d.date });
+      const r = await rpc("ev_add_log_v2", { ...auth(), p_life: d.life, p_act: d.act, p_cat: d.cat || "", p_date: d.date, p_person: d.person || "" });
       return r.error ? r : { log: r.log, ...pv };
     },
     /* 登記生命＋第一件事，一次送出 */
     async addLifeLog(u, d, g) {
       const s = await state(), c = E.checkLife(s, u, d);
       if (c.error) return c;
-      const name = d.name.trim(), school = d.school.trim(), draft = E.draftLife(u, { ...d, name, school });
-      const s2 = { ...s, lives: [...s.lives, draft] }, lg = { ...g, life: draft.id }, error = E.checkLog(s2, u, lg);
+      const draft = E.draftLife(u, d);
+      const s2 = { ...s, lives: [...s.lives, draft] }, lg = { ...g, life: draft.id }, error = E.checkLog(s2, u, lg, { creating: true });
       if (error) return { error };
       const pv = E.preview(s2, u, lg);
-      const r = await rpc("ev_add_life_log", { ...auth(), p_name: name, p_school: school, p_key: E.lifeKey({ name, school }), p_src: draft.src, p_act: g.act, p_cat: g.cat || "", p_date: g.date });
+      const r = await rpc("ev_add_life_log_v2", { ...auth(), ...lifeArgs(u, d), p_act: g.act, p_cat: g.cat || "", p_date: g.date, p_person: g.person || "" });
       return r.error ? r : { life: r.life, log: r.log, ...pv };
     },
     async removeLog(u, id) { return done(await rpc("ev_remove_log", { ...auth(), p_id: id })); },
@@ -81,7 +83,7 @@
     async adminLogin(p) { const ok = await rpc("ev_admin_check", { pw: p }); if (ok === true) { pw = p; sessionStorage.setItem(ADMIN, p); return true; } return false; },
     adminOk: () => !!pw,
     adminLogout() { pw = ""; sessionStorage.removeItem(ADMIN); },
-    async adminEditLog(id, patch, reason) { return done(await rpc("ev_admin_edit_log", { pw, boss: bossName, p_id: id, p_date: patch.date, p_act: patch.act, p_cat: patch.cat || "", reason })); },
+    async adminEditLog(id, patch, reason) { return done(await rpc("ev_admin_edit_log_v2", { pw, boss: bossName, p_id: id, p_date: patch.date, p_act: patch.act, p_cat: patch.cat || "", p_person: patch.person || "", reason })); },
     async adminRemoveLog(id, reason) { return done(await rpc("ev_admin_set_deleted", { pw, boss: bossName, p_table: "log", p_id: id, p_delete: true, reason })); },
     async adminRestoreLog(id, reason) { return done(await rpc("ev_admin_set_deleted", { pw, boss: bossName, p_table: "log", p_id: id, p_delete: false, reason })); },
     async adminRemoveUser(id) { return done(await rpc("ev_admin_set_deleted", { pw, boss: "", p_table: "user", p_id: id, p_delete: true, reason: "" })); },
