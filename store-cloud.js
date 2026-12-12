@@ -62,7 +62,7 @@
       const s = await state(), error = E.checkLog(s, u, d);
       if (error) return { error };
       const pv = E.preview(s, u, d);
-      const r = await rpc("ev_add_log_v2", { ...auth(), p_life: d.life, p_act: d.act, p_cat: d.cat || "", p_date: d.date, p_person: d.person || "" });
+      const r = await rpc("ev_add_log_v3", { ...auth(), p_life: d.life, p_act: d.act, p_cat: d.cat || "", p_date: d.date, p_person: d.person || "", p_detail: d.detail || "" });
       return r.error ? r : { log: r.log, ...pv };
     },
     /* 登記生命＋第一件事，一次送出 */
@@ -73,7 +73,7 @@
       const s2 = { ...s, lives: [...s.lives, draft] }, lg = { ...g, life: draft.id }, error = E.checkLog(s2, u, lg, { creating: true });
       if (error) return { error };
       const pv = E.preview(s2, u, lg);
-      const r = await rpc("ev_add_life_log_v3", { ...auth(), ...lifeArgs(u, d), p_act: g.act, p_cat: g.cat || "", p_date: g.date, p_person: g.person || "" });
+      const r = await rpc("ev_add_life_log_v4", { ...auth(), ...lifeArgs(u, d), p_act: g.act, p_cat: g.cat || "", p_date: g.date, p_person: g.person || "", p_detail: g.detail || "" });
       return r.error ? r : { life: r.life, log: r.log, ...pv };
     },
     async removeLog(u, id) { return done(await rpc("ev_remove_log", { ...auth(), p_id: id })); },

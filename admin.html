@@ -190,10 +190,10 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{white-space:nowrap;flex:none
 <div class="shade" id="shade"></div><div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="參加者詳細資料"></div>
 <div class="guide" id="guide" role="dialog" aria-modal="true" aria-label="後台使用教學"></div>
 <div class="dialog" id="dialog" role="dialog" aria-modal="true"></div><div class="toast" id="toast"></div><button class="stale" id="stale">🔄 有新資料，點這裡更新</button>
-<script src="core.js?v=49"></script>
-<script src="config.js?v=49"></script>
-<script src="store.js?v=49"></script>
-<script src="store-cloud.js?v=49"></script>
+<script src="core.js?v=50"></script>
+<script src="config.js?v=50"></script>
+<script src="store.js?v=50"></script>
+<script src="store-cloud.js?v=50"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST,SC,TAB="overview",OPEN=null,Q={church:"",role:"",q:"",sort:"score"};
@@ -614,7 +614,7 @@ document.addEventListener("click",async e=>{
  else if(b.id==="csvAudit"){const strip=h=>{const t=document.createElement("div");t.innerHTML=h;return t.innerText.replace(/\s*\n\s*/g," ")};
   download(`異動紀錄_${E.today()}.csv`,[["時間","誰","動作","內容","原因"],...auditRows().map(a=>[new Date(a.at).toLocaleString("zh-TW"),a.actor,a.action,strip(AUDIT_DESC(a)),a.reason||""])])}
  else if(b.id==="csvLogs"){const U=E.byId(ST.users),L=E.byId(ST.lives);
-  download(`全部紀錄_${E.today()}.csv`,[["日期","教會","身分","本名","參加者性別","生命全名","生命性別","年齡","部門","怎麼認識的","生命來源","SS 姓名","聯絡方式種類","項目","教師／教役者姓名","活動類別","分數","說明","回報時間","舊資料：學校"],...SC.map(x=>{const u=U[x.user],l=L[x.life],c=E.catOf(x.cat);return [x.date,u.church,u.role,u.name,u.gender||"",l.name,l.gender||"",l.age??"",l.dept||"",l.how||"",l.src,l.ss_name||"",l.contact||"",E.actOf(u.role,x.act)?.t||x.act,x.person||"",c?c[2]:"",x.p,x.note,new Date(x.at).toLocaleString("zh-TW"),l.school||""]})])}
+  download(`全部紀錄_${E.today()}.csv`,[["日期","教會","身分","本名","參加者性別","生命全名","生命性別","年齡","部門","怎麼認識的","生命來源","SS 姓名","聯絡方式種類","項目","教師／教役者姓名","活動類別","其他聚會內容","分數","說明","回報時間","舊資料：學校"],...SC.map(x=>{const u=U[x.user],l=L[x.life],c=E.catOf(x.cat);return [x.date,u.church,u.role,u.name,u.gender||"",l.name,l.gender||"",l.age??"",l.dept||"",l.how||"",l.src,l.ss_name||"",l.contact||"",E.actOf(u.role,x.act)?.t||x.act,x.person||"",c?c[2]:"",x.detail||"",x.p,x.note,new Date(x.at).toLocaleString("zh-TW"),l.school||""]})])}
 });
 document.addEventListener("input",e=>{
  if(e.target.closest?.("#dialog")&&$("#derr"))$("#derr").textContent="";

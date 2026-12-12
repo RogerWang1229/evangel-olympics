@@ -212,7 +212,9 @@
     if (u.role === "ST" && !["外部", "SS帶來"].includes(d.src)) return { error: "請選是 SS 帶來的，還是自己連結的" };
     if (u.role === "ST" && d.src === "SS帶來" && !String(d.ssName || "").trim()) return { error: "請填帶他來的 SS 全名" };
     if ((u.role === "SS" || d.src === "外部") && !HOWS.includes(d.how)) return { error: "請選怎麼認識的" };
+    if ((u.role === "SS" || d.src === "外部") && d.how === "其他" && !String(d.howOther || "").trim()) return { error: "請寫怎麼認識的" };
     if (u.role === "ST" && d.src === "外部" && d.how === "路傳" && !CONTACTS.includes(d.contact)) return { error: "請選他留下的聯絡方式" };
+    if (u.role === "ST" && d.src === "外部" && d.how === "路傳" && d.contact === "其他" && !String(d.contactOther || "").trim()) return { error: "請寫是哪種聯絡方式" };
     const k = lifeKey({ name, dept: d.dept }), same = (l) => lifeKey(l) === k && near(l.age, age);
     if (liveLives(st).some((l) => l.owner === u.id && same(l))) return { error: "這位生命已經在你的小鎮了" };
     const U = byId(st.users), who = `「${name}・${d.dept}・${age} 歲」`;
@@ -229,11 +231,13 @@
   }
 
   /* 還沒存進去的新生命（登記時先拿來試算、檢查第一件事） */
+  /* 選「其他」：存成「其他：自己寫的字」 */
+  const withOther = (v, t) => v === "其他" ? "其他：" + String(t || "").trim().slice(0, 20) : v;
   const draftLife = (u, d) => {
     const st = u.role === "ST" ? d.src : "SS帶來", out = st === "外部" || u.role === "SS";
     return { id: "__new", owner: u.id, name: String(d.name || "").trim(), gender: d.gender, age: +d.age, dept: d.dept, src: st,
-      how: out ? d.how : "", ss_name: st === "SS帶來" && u.role === "ST" ? String(d.ssName || "").trim() : "",
-      contact: u.role === "ST" && st === "外部" && d.how === "路傳" ? d.contact : "", at: Infinity };
+      how: out ? withOther(d.how, d.howOther) : "", ss_name: st === "SS帶來" && u.role === "ST" ? String(d.ssName || "").trim() : "",
+      contact: u.role === "ST" && st === "外部" && d.how === "路傳" ? withOther(d.contact, d.contactOther) : "", at: Infinity };
   };
 
   /* 送出回報前檢查。回傳錯誤文字，空字串代表可以送出 */
@@ -246,6 +250,7 @@
     if (!a) return "還沒選做了什麼";
     if (!fits(a, life)) return "這個項目不適用這位生命";
     if (d.act === "event" && !catOf(d.cat)) return "還沒選哪一種活動";
+    if (!o.admin && d.act === "event" && d.cat === "other" && !String(d.detail || "").trim()) return "請寫是什麼聚會";
     if (takenBy(st, u, life, d.act)) return "這一項另一位連結人已經報過了";
     /* 新版生命：見面、路傳在登記時自動記；之後只有被刪掉了才能補報 */
     if (isNew(life)) {
@@ -316,7 +321,7 @@
   }
 
   const recLabel = (role, x) => {
-    if (x.act === "event") { const c = catOf(x.cat); return c ? c[1] + " " + c[2] : "教會活動"; }
+    if (x.act === "event") { const c = catOf(x.cat); return c ? c[1] + " " + c[2] + (x.cat === "other" && x.detail ? `（${esc(x.detail)}）` : "") : "教會活動"; }
     const a = actOf(role, x.act);
     return a ? a.e + " " + a.t : x.act;
   };

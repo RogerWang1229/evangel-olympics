@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="town.css?v=49">
+<link rel="stylesheet" href="town.css?v=50">
 </head>
 <body>
 <div class="phone" id="phone">
@@ -22,10 +22,10 @@
  <div class="toast" id="toast" role="status" aria-live="polite"></div>
  <div class="modal" id="modal" role="alertdialog" aria-modal="true"></div>
 </div>
-<script src="core.js?v=49"></script>
-<script src="config.js?v=49"></script>
-<script src="store.js?v=49"></script>
-<script src="store-cloud.js?v=49"></script>
+<script src="core.js?v=50"></script>
+<script src="config.js?v=50"></script>
+<script src="store.js?v=50"></script>
+<script src="store-cloud.js?v=50"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST=null,ME=null,SC=[];
@@ -218,13 +218,13 @@ function itemHTML(it,i){
   ${ME.role==="ST"&&l.src==="SS帶來"?`<div class="note" style="margin-top:6px">SS 沒來、由你帶他來的那天才報</div>`:""}`;
  const chip=(m,t)=>`<button data-idate="${i}|${m}" class="${it.dmode===m?"on":""}">${t}</button>`;
  return `<div class="item" id="it-${i}"><div class="ih"><b>${a.e} ${a.t}</b>${it.fixed?`<small>登記時一起記下</small>`:`<button class="x" data-rmitem="${i}" aria-label="拿掉${a.t}">✕</button>`}</div>
- ${cats}
+ ${cats}${it.act==="event"&&it.cat==="other"?`<label class="field"><span>是什麼聚會？</span><input data-idet="${i}" placeholder="例如：家庭聚會" value="${esc(it.detail||"")}" maxlength="20"></label>`:""}
  <div class="field"><span>哪一天？</span><div class="chips">${canT?chip("today",`今天 ${E.dayLabel(T)}`):""}${canY?chip("yest",`昨天 ${E.dayLabel(Y)}`):""}${canSun(it)?chip("sun",`主日 ${E.dayLabel(U)}`):""}${chip("other","其他日期")}</div></div>
  ${it.dmode==="other"?`<label class="field"><span>選 ${E.dayLabel(E.START)} 到 ${E.dayLabel(E.lastDay())} 之間</span><input data-idt="${i}" type="date" min="${E.START}" max="${E.lastDay()}" value="${it.other||""}"></label>`:""}
  ${who?`<label class="field"><span>${who}</span><input data-ipn="${i}" placeholder="請填全名，不要用暱稱" value="${esc(it.person||"")}" maxlength="20"></label>`:""}
  <div class="irs" id="irs-${i}"></div></div>`;
 }
-const itemData=it=>({act:it.act,cat:it.act==="event"?it.cat:"",date:it.date,person:E.PERSON[it.act]?it.person:""});
+const itemData=it=>({act:it.act,cat:it.act==="event"?it.cat:"",date:it.date,person:E.PERSON[it.act]?it.person:"",detail:it.act==="event"&&it.cat==="other"?it.detail||"":""});
 /* 每一項的分數和提醒；全部都沒問題才能送出 */
 function refreshRows(){
  if(!$("#sum"))return;
@@ -246,15 +246,15 @@ function stepNew(warn){
  <div class="field"><span>部門</span><div class="seg">${E.DEPTS.map(v=>seg("dept",v)).join("")}</div></div>
  ${st?`<div class="field"><span>他是…</span><div class="seg">${seg("src","SS帶來","SS 帶來的")}${seg("src","外部","我自己連結的")}</div></div>`:""}
  ${st&&F.src==="SS帶來"?`<label class="field"><span>帶他來的 SS 全名</span><input id="lss" placeholder="請填全名，不要用暱稱" value="${esc(F.ssName||"")}" maxlength="20" autocomplete="off"></label>`:""}
- ${!st||F.src==="外部"?`<div class="field"><span>怎麼認識的？</span><div class="seg three">${E.HOWS.map(v=>seg("how",v)).join("")}</div></div>`:""}
- ${st&&F.src==="外部"&&F.how==="路傳"?`<div class="field"><span>他留下的聯絡方式（不用填號碼或帳號）</span><div class="seg three">${E.CONTACTS.map(v=>seg("contact",v)).join("")}</div></div>`:""}
+ ${!st||F.src==="外部"?`<div class="field"><span>怎麼認識的？</span><div class="seg three">${E.HOWS.map(v=>seg("how",v)).join("")}</div></div>${F.how==="其他"?`<label class="field"><span>怎麼認識的？請寫一下</span><input id="lho" placeholder="例如：教會營隊" value="${esc(F.howOther||"")}" maxlength="20" autocomplete="off"></label>`:""}`:""}
+ ${st&&F.src==="外部"&&F.how==="路傳"?`<div class="field"><span>他留下的聯絡方式（不用填號碼或帳號）</span><div class="seg three">${E.CONTACTS.map(v=>seg("contact",v)).join("")}</div></div>${F.contact==="其他"?`<label class="field"><span>是哪種聯絡方式？（不用寫帳號）</span><input id="lco" placeholder="例如：Email" value="${esc(F.contactOther||"")}" maxlength="20" autocomplete="off"></label>`:""}`:""}
  ${warn?`<div class="warnBox">🔔 ${esc(warn)}</div>`:""}
  <div class="hint" id="nh"></div><button class="go" id="mk">${warn?"知道了，下一步 →":"下一步 →"}</button>
  <p class="note" style="text-align:center;margin-top:10px">資料只給主辦統計使用</p>`);
  if(!warn&&!F.name)setTimeout(()=>$("#ln")?.focus(),450);
 }
 /* 重畫表單前先把打到一半的字收起來 */
-function grabNew(){if($("#ln"))F.name=$("#ln").value.trim();if($("#la"))F.age=$("#la").value.trim();if($("#lss"))F.ssName=$("#lss").value.trim()}
+function grabNew(){if($("#lho"))F.howOther=$("#lho").value.trim();if($("#lco"))F.contactOther=$("#lco").value.trim();if($("#ln"))F.name=$("#ln").value.trim();if($("#la"))F.age=$("#la").value.trim();if($("#lss"))F.ssName=$("#lss").value.trim()}
 function stepAcct(){
  open(`<h4>${esc(ME.name)}</h4><div class="sub">${esc(ME.church)}・${ME.role==="SS"?"SS 學生":"ST 教師"}・${esc(ME.email)}</div>
  <button class="menuBtn" id="guide2">🎬 看使用教學</button>
@@ -428,7 +428,7 @@ document.addEventListener("click",async e=>{
   /* 一項一項送；新生命第一項和生命一起存 */
   busy=true;$("#send").disabled=true;let gain=0,fail="";const sent=[];
   for(const [i,g] of items.entries()){
-   const r=i===0&&isNew?await db.addLifeLog(ME,{name:f.name,gender:f.gender,age:f.age,dept:f.dept,src:f.src,how:f.how,ssName:f.ssName,contact:f.contact},g):await db.addLog(ME,{life:l.id,...g});
+   const r=i===0&&isNew?await db.addLifeLog(ME,{name:f.name,gender:f.gender,age:f.age,dept:f.dept,src:f.src,how:f.how,howOther:f.howOther,ssName:f.ssName,contact:f.contact,contactOther:f.contactOther},g):await db.addLog(ME,{life:l.id,...g});
    if(r.error){fail=r.error;break}
    if(i===0&&isNew)l=r.life;gain+=r.gain||0;sent.push({...g,gain:r.gain||0,note:r.note||""});
   }
@@ -478,7 +478,7 @@ document.addEventListener("click",async e=>{
  }
 });
 /* 開始改欄位，舊的錯誤提示就收起來 */
-document.addEventListener("input",e=>{if(["em","nm"].includes(e.target.id)&&$("#ih"))$("#ih").textContent="";if(["ln","la","lss"].includes(e.target.id)&&$("#nh"))$("#nh").textContent="";const di=e.target.dataset||{};if(di.ipn!==undefined){const it=F.items[+di.ipn];it.person=e.target.value.trim();it.personTouched=true;refreshRows()}});
+document.addEventListener("input",e=>{if(["em","nm"].includes(e.target.id)&&$("#ih"))$("#ih").textContent="";if(["ln","la","lss"].includes(e.target.id)&&$("#nh"))$("#nh").textContent="";const di=e.target.dataset||{};if(di.ipn!==undefined){const it=F.items[+di.ipn];it.person=e.target.value.trim();it.personTouched=true;refreshRows()}if(di.idet!==undefined){F.items[+di.idet].detail=e.target.value.trim();refreshRows()}if(["lho","lco"].includes(e.target.id)&&$("#nh"))$("#nh").textContent=""});
 document.addEventListener("change",e=>{const di=e.target.dataset||{};
  if(di.icat!==undefined){const it=F.items[+di.icat];it.cat=e.target.value;if(!it.touched&&canSun(it))setMode(it,"sun");paint()}
  if(di.idt!==undefined){const it=F.items[+di.idt];it.other=e.target.value;it.date=it.other;refreshRows()}});
