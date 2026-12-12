@@ -78,6 +78,7 @@ tr.region td{background:#f8fafd;font-weight:700;color:var(--blue);font-size:12px
 .bars .row .v{font-family:var(--num);text-align:right;color:var(--ink2)}
 .bars .row.s{grid-template-columns:120px 1fr}
 .bars .row.hot .t{color:var(--berry);font-weight:700}
+.bars .row.hot.ny .t{color:#2a6fd6}
 .sbar{display:flex;align-items:center;gap:2px;min-height:16px}
 .sbar i{display:block;height:14px;min-width:3px;border-radius:0;cursor:default}
 .sbar i:last-of-type{border-radius:0 4px 4px 0}
@@ -185,10 +186,10 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{white-space:nowrap;flex:none
 <div class="shade" id="shade"></div><div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="參加者詳細資料"></div>
 <div class="guide" id="guide" role="dialog" aria-modal="true" aria-label="後台使用教學"></div>
 <div class="dialog" id="dialog" role="dialog" aria-modal="true"></div><div class="toast" id="toast"></div><button class="stale" id="stale">🔄 有新資料，點這裡更新</button>
-<script src="core.js?v=45"></script>
-<script src="config.js?v=45"></script>
-<script src="store.js?v=45"></script>
-<script src="store-cloud.js?v=45"></script>
+<script src="core.js?v=46"></script>
+<script src="config.js?v=46"></script>
+<script src="store.js?v=46"></script>
+<script src="store-cloud.js?v=46"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST,SC,TAB="overview",OPEN=null,Q={church:"",role:"",q:"",sort:"score"};
@@ -271,7 +272,7 @@ function stackRows(rows,top,unit,max=Math.max(1,...rows.map(r=>r.r.length))){
  return rows.map(r=>{const n={};for(const x of r.r){const c=U[x.user]?.church||"";const k=top.list.includes(c)?c:"其他";n[k]=(n[k]||0)+1}
   const tot=r.r.length,oth=r.r.filter(x=>!top.list.includes(U[x.user]?.church)),ob={};for(const x of oth){const c=U[x.user].church;ob[c]=(ob[c]||0)+1}
   const seg=[...top.list,"其他"].filter(k=>n[k]).map(k=>`<i style="width:${n[k]/max*85}%;background:${k==="其他"?CO:top.color(k)}" data-tip="${esc(r.t)}<br><b>${esc(k==="其他"?"其他教會":k)}</b>：${n[k]} ${unit}（${Math.round(n[k]/tot*100)}%）${k==="其他"?"<br>"+Object.entries(ob).sort((a,b)=>b[1]-a[1]).map(([c,v])=>esc(c)+" "+v).join("、"):""}"></i>`).join("");
-  return `<div class="row s${r.hot?" hot":""}"><span class="t">${r.t}</span><div class="sbar">${seg}<span class="v">${tot} ${unit}</span></div></div>`}).join("");
+  return `<div class="row s${r.hot?" hot":""}${r.hot==="ny"?" ny":""}"><span class="t">${r.t}</span><div class="sbar">${seg}<span class="v">${tot} ${unit}</span></div></div>`}).join("");
 }
 function overview(){
  const P=people(),tg=E.together(ST),xlogs=SC.filter(x=>x.cat==="xmas").length,nlogs=SC.filter(x=>x.cat==="newyear").length,C=byChurch(P);
@@ -298,7 +299,7 @@ function overview(){
   <div><h2>各教會</h2><div class="sub">依總分排序，還沒有人參加的教會排在最後。「生命」、「聖誕生命」和「元旦生命」是幾位（同一位去幾次都算一位）；SS 和 ST 在不同教會時，同一位會在兩間教會各算一次。「回報」是筆數。</div><div class="tbl"><table><thead><tr><th>教會</th><th class="r">SS</th><th class="r">ST</th><th class="r">生命（位）</th><th class="r">🎄 聖誕生命（位）</th><th class="r">🎉 元旦生命（位）</th><th class="r">回報（筆）</th><th class="r">總分</th><th class="r">達成</th></tr></thead><tbody>
   ${[...C].sort((a,b)=>b.score-a.score||b.ss+b.st-a.ss-a.st).map((c,i)=>{const z=v=>v?v:`<span style="color:#c3c9d6">0</span>`;return `<tr class="click" tabindex="0" data-church="${esc(c.church)}" style="${c.ss+c.st?"":"opacity:.55"}"><td>${i<3&&c.score?["🥇","🥈","🥉"][i]+" ":""}${esc(c.church)}<span class="diff"> ${c.region}</span></td><td class="r">${z(c.ss)}</td><td class="r">${z(c.st)}</td><td class="r">${z(c.lives)}</td><td class="r" style="color:var(--berry)">${z(c.xmas)}</td><td class="r" style="color:#2a6fd6">${z(c.newyear)}</td><td class="r">${z(c.logs)}</td><td class="r"><b>${z(c.score)}</b></td><td class="r">${z(c.goal)}</td></tr>`}).join("")}
   </tbody></table></div></div>
-  <div><h2>帶來的活動類別</h2><div class="sub">單位是人次：同一位生命去兩次就算 2 人次。顏色是教會（看下面的圖例），滑鼠移到色塊上看數字。</div>${legend(top)}<div class="card bars">${stackRows(cats.map(c=>({...c,hot:c.k==="xmas"})),top,"人次")}</div>
+  <div><h2>帶來的活動類別</h2><div class="sub">單位是人次：同一位生命去兩次就算 2 人次。顏色是教會（看下面的圖例），滑鼠移到色塊上看數字。</div>${legend(top)}<div class="card bars">${stackRows(cats.map(c=>({...c,hot:c.k==="xmas"?"x":c.k==="newyear"?"ny":""})),top,"人次")}</div>
   <h2>生命屬於哪個部門</h2><div class="sub">邀請到的生命各屬於哪個部門，由參加者登記時判斷填寫。單位是位，同一位生命只算一次；「未填」是改版前登記的。</div><div class="card bars">${depts.map(d=>`<div class="row s"><span class="t">${d.t}</span><div class="sbar">${d.v?`<i style="width:${d.v/maxD*85}%;background:var(--blue)" data-tip="${d.t}：${d.v} 位"></i>`:""}<span class="v">${d.v} 位</span></div></div>`).join("")}<div class="diff" style="margin-top:8px">性別：${genders.map(([g,v])=>`${g} ${v} 位`).join("・")}</div></div></div>
  </div>
  <h2>各項目回報數</h2><div class="sub">單位是筆：參加者每回報一次算一筆，不含已刪除。依流程順序排列，顏色是教會。</div>${legend(top)}
