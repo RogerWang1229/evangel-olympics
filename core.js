@@ -1,7 +1,7 @@
 /* 傳道奧林匹克・計分規則（純函式，不碰儲存）
    名詞見 CONTEXT.md。參加者端、後台、測試共用這一份。 */
 (function (g) {
-  const START = "2026-11-15", END = "2027-01-01", ENTRY_END = "2027-01-15", GOAL = 50;
+  const START = "2026-11-15", END = "2027-01-05", NEWYEAR = "2027-01-01", ENTRY_END = "2027-01-15", GOAL = 50;
   const CHURCHES = {
     北一區: ["主勝利", "基隆主盼望", "宜蘭主話語", "主愛", "信榮"],
     北二區: ["主希望光", "信主", "主大明"],
@@ -14,13 +14,13 @@
 
   /* 活動類別（聖誕另外放最上面） */
   const CATS = [
-    ["xmas", "🎄", "聖誕節活動"], ["newyear", "🎉", "元旦出遊"], ["worship", "⛪", "主日禮拜"], ["group", "🏠", "小組／團契"], ["bible", "📖", "查經班"],
+    ["xmas", "🎄", "聖誕節活動"], ["newyear", "🎉", "元旦活動"], ["worship", "⛪", "主日禮拜"], ["group", "🏠", "小組／團契"], ["bible", "📖", "查經班"],
     ["praise", "🎵", "讚美敬拜"], ["prayer", "🙏", "禱告會"], ["sport", "⚽", "運動球類"], ["meal", "🍲", "聚餐愛筵"],
     ["outing", "🏕️", "出遊營會"], ["class", "🎨", "才藝／講座"], ["other", "✨", "其他聚會"],
   ];
   const catOf = (k) => CATS.find((c) => c[0] === k);
   /* 加碼活動：生命第一次參加 +5，各自獨立（聖誕、元旦都去就兩個都算） */
-  const BONUS = { xmas: "聖誕活動", newyear: "元旦出遊" };
+  const BONUS = { xmas: "聖誕活動", newyear: "元旦活動" };
   const GENDERS = ["男", "女"];
   /* 登記生命的選項 */
   const DEPTS = ["國高中部", "大學部", "青年部", "長年部"];
@@ -40,7 +40,7 @@
       { k: "meet", e: "👋", t: "和 SS 帶來的生命見面", base: 15, once: true, only: "SS帶來" },
       { k: "intro", e: "📜", t: "前言", base: 8, once: true },
       { k: "lesson", e: "📘", t: "生命聽課", base: 10 },
-      { k: "event", e: "🔔", t: "帶生命來教會活動", base: 4, only: "外部" },
+      { k: "event", e: "🔔", t: "帶生命來教會活動", base: 4 },
       { k: "pastor", e: "🙌", t: "連結給教役者（牧者＆中央教役者）", base: 2, once: true },
       { k: "firstWorship", e: "⛪", t: "第一次參加禮拜", base: 20, once: true },
     ],
@@ -49,8 +49,8 @@
   /* 新版登記（有部門）的生命：見面、路傳在登記時就自動記了，之後不再出現 */
   const AUTO = ["meet", "street"];
   const isNew = (l) => !!(l && l.dept);
-  /* 這個項目適不適用這位生命。ST 對 SS 帶來的生命也可以報聖誕活動、元旦出遊（主辦決定），其他活動不行 */
-  const fits = (a, life, cat) => !a.only || a.only === life.src || (a.k === "event" && life.src === "SS帶來" && (cat === undefined || cat in BONUS));
+  /* 這個項目適不適用這位生命。活動分給「當天帶他來的人」：SS 帶來的生命，那天由 ST 帶來，ST 也能報（主辦決定） */
+  const fits = (a, life) => !a.only || a.only === life.src;
   /* 這位生命可以回報哪些項目（life 可以是舊的 src 字串） */
   const actsFor = (role, life) => { const l = typeof life === "string" ? { src: life } : life || {};
     return ACTS[role].filter((a) => fits(a, l) && !(isNew(l) && AUTO.includes(a.k))); };
@@ -135,11 +135,11 @@
       .sort((x, y) => x.at - y.at)[0];
   }
   /* ST 登記新生命自動記的第一件事；另一位 ST 已經報過就不自動記 */
-  /* 聖誕、元旦加碼也是「一次」：同身分（包括自己）已經有人報過，加碼卡片就不再出現；之後的聖誕活動照一般活動算 */
+  /* 聖誕、元旦加碼：以生命為準，一位生命只有一次（不分 SS、ST，包括自己）。報過之後加碼卡片不再出現，之後的聖誕、元旦活動照一般活動算 */
   function bonusTaken(st, u, life, cat) {
     if (!life || !(cat in BONUS)) return false;
     const U = byId(st.users), L = byId(st.lives), same = sameLife(st), k = same(life);
-    return st.logs.some((x) => !x.deleted && x.act === "event" && x.cat === cat && U[x.user]?.role === u.role && L[x.life] && !L[x.life].deleted && same(L[x.life]) === k);
+    return st.logs.some((x) => !x.deleted && x.act === "event" && x.cat === cat && U[x.user] && L[x.life] && !L[x.life].deleted && same(L[x.life]) === k);
   }
   const autoFor = (st, u, life) => { const k = autoAct(u, life); return k && !takenBy(st, u, life, k) ? k : ""; };
 
@@ -154,15 +154,15 @@
     const first = {};
     for (const x of [...rows].sort((a, b) => a.at - b.at)) { const u = U[x.user], a = actOf(u.role, x.act);
       if (a && a.once && x.act !== "firstWorship" && fits(a, L[x.life])) first[u.role + "|" + same(L[x.life]) + "|" + x.act] ||= x;
-      /* 聖誕、元旦加碼也一樣：同身分先回報的人拿 */
-      if (a && x.act === "event" && x.cat in BONUS && fits(a, L[x.life], x.cat)) first[u.role + "|" + same(L[x.life]) + "|b" + x.cat] ||= x; }
+      /* 聖誕、元旦加碼：以生命為準，不分 SS、ST，先回報的人拿 */
+      if (a && x.act === "event" && x.cat in BONUS) first[same(L[x.life]) + "|b" + x.cat] ||= x; }
     for (const x of rows) {
       const u = U[x.user], life = L[x.life], a = actOf(u.role, x.act);
-      /* 聽課、第一次參加禮拜：SS 和 ST 一起算（同一件事只能歸一個人）；聖誕加碼：各身分各自算 */
+      /* 聽課、第一次參加禮拜、聖誕和元旦加碼：SS 和 ST 一起算（同一件事只能歸一個人） */
       const B = (both[same(life)] ||= { lessons: [], worship: false });
       let p = 0, note = "";
       if (!a) note = "這個身分沒有這個項目";
-      else if (!fits(a, life, x.cat)) note = "這個項目不適用這位生命";
+      else if (!fits(a, life)) note = "這個項目不適用這位生命";
       else if (x.act === "firstWorship" && B.worship) note = "這位生命的第一次參加禮拜已經有人回報了（只能算一個人）";
       else if (x.act === "firstWorship") { B.worship = true; p = a.base; }
       else if (a.once) {
@@ -174,14 +174,12 @@
         p = first ? 10 : 6; note = first ? "第一次聽課" : "之後的聽課";
         B.lessons.push(x.date);
       } else if (x.act === "event") {
-        const bonus = x.cat in BONUS && first[u.role + "|" + same(life) + "|b" + x.cat] === x;
-        if (bonus) { p = 5; note = x.cat === "xmas" ? "第一次參加聖誕活動，聖誕加碼" : "第一次參加元旦出遊，元旦加碼"; }
+        const bonus = x.cat in BONUS && first[same(life) + "|b" + x.cat] === x;
+        if (bonus) { p = 5; note = x.cat === "xmas" ? "第一次參加聖誕活動，聖誕加碼" : "第一次參加元旦活動，元旦加碼"; }
         else if (u.role === "SS") p = 2;
-        else if (life.src === "SS帶來") note = "SS 帶來的生命，ST 只有第一次聖誕活動、第一次元旦出遊算分";
-        else if (x.cat in BONUS) note = "";
       }
       const row = { ...x, p, note };
-      if (x.act === "event" && a && !(a.only && a.only !== life.src) && u.role === "ST") stEvents.push(row);
+      if (x.act === "event" && a && u.role === "ST") stEvents.push(row);
       out.push(row);
     }
     /* ST 活動分：每位生命依「回報先後」算前 3 次，所有 ST 合計（防刷分）；首次聖誕、首次元旦另外算 5，不佔這 3 次 */
@@ -189,9 +187,9 @@
     for (const r of stEvents.sort((a, b) => a.at - b.at)) {
       if (r.p === 5) continue;
       const key = same(L[r.life]), k = (n[key] = (n[key] || 0) + 1);
-      const others = (by[key] ||= new Set()).size > (by[key].has(r.user) ? 1 : 0), all = others ? "（所有 ST 一起算）" : "";
-      if (k <= 3) { by[key].add(r.user); r.p = 4; r.note = k === 3 ? `依回報先後的第 3 次活動${all}，已算滿 3 次，之後再回報的活動不計分` : `依回報先後的第 ${k} 次活動${all}（最多算 3 次）`; }
-      else r.note = `這位生命的活動分已算滿 3 次（${others ? "所有 ST 一起算，" : ""}看回報先後，不是活動日期），這次不計分`;
+      (by[key] ||= new Set());
+      if (k <= 3) { by[key].add(r.user); r.p = 4; r.note = k === 3 ? `第 3 次活動，已算滿 3 次，之後再回報的活動不計分` : `第 ${k} 次活動（每位生命最多算 3 次）`; }
+      else r.note = "這位生命的活動分已算滿 3 次，這次不計分";
     }
     return out;
   }
@@ -246,9 +244,8 @@
     if (!life) return "找不到這位生命";
     const a = actOf(u.role, d.act);
     if (!a) return "還沒選做了什麼";
-    if (!fits(a, life, d.act === "event" ? d.cat : undefined)) return d.act === "event" && life.src === "SS帶來" ? "SS 帶來的生命，ST 只能回報聖誕節活動、元旦出遊" : "這個項目不適用這位生命";
+    if (!fits(a, life)) return "這個項目不適用這位生命";
     if (d.act === "event" && !catOf(d.cat)) return "還沒選哪一種活動";
-    if (d.act === "event" && bonusTaken(st, u, life, d.cat) && (d.cat === "newyear" || (u.role === "ST" && life.src === "SS帶來"))) return `這位生命已經算過${d.cat === "xmas" ? "聖誕" : "元旦"}加碼了`;
     if (takenBy(st, u, life, d.act)) return "這一項另一位連結人已經回報過了（每位生命只算一次）";
     /* 新版生命：見面、路傳在登記時自動記；之後只有被刪掉了才能補報 */
     if (isNew(life)) {
@@ -258,8 +255,8 @@
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date || "")) return "還沒選日期";
     if (d.date < START) return "只收 11/15 之後發生的事";
-    if (d.date > END) return "只收 2027/1/1 之前（含）發生的事";
-    if (d.act === "event" && d.cat === "newyear" && d.date !== END) return "元旦出遊請選 1/1";
+    if (d.date > END) return "只收 2027/1/5 之前（含）發生的事";
+    if (d.act === "event" && d.cat === "newyear" && d.date < NEWYEAR) return "元旦活動請選 1/1 到 1/5";
     if (d.date > today()) return "日期不能晚於今天";
     const mine = st.logs.filter((x) => !x.deleted && x.life === life.id);
     if (a.once && mine.some((x) => x.act === d.act)) return "這一項已經回報過了";
@@ -286,7 +283,7 @@
     const moveNote = mineMoved.length || othersMoved ? "會跟著重算：" + [mineMoved.join("、"), othersMoved].filter(Boolean).join("；") : "";
     /* 另一位連結人（不論 SS 或 ST）同一天回報了同一件事：只提醒，不擋，由主辦確認 */
     const L = byId(st.lives), same = sameLife(st), me = L[d.life], k = me && same(me), a = actOf(u.role, d.act);
-    const dup = me && a && !a.once && !(d.act === "event" && d.cat in BONUS && !bonusTaken(st, u, me, d.cat)) && st.logs.some((y) => !y.deleted && y.act === d.act && y.date === d.date && (d.act !== "event" || (y.cat || "") === (d.cat || ""))
+    const dup = me && a && !a.once && st.logs.some((y) => !y.deleted && y.act === d.act && y.date === d.date && (d.act !== "event" || (y.cat || "") === (d.cat || ""))
       && L[y.life] && !L[y.life].deleted && L[y.life].owner !== u.id && same(L[y.life]) === k);
     if (dup) return { gain, p: row ? row.p : 0, note: d.act === "lesson" ? "這天另一位連結人也回報了帶他聽課。同一堂課只能算一個人，主辦會再確認" : `這天另一位連結人也回報了帶他參加${catOf(d.cat)?.[2] || "活動"}。如果是同一場，只能算一個人，主辦會再確認` };
     if (row && row.note === "之後的聽課" && gain === row.p && !st.logs.some((y) => !y.deleted && y.life === d.life && y.act === "lesson"))

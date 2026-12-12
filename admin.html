@@ -284,7 +284,7 @@ function overview(){
  const genders=[...E.GENDERS,"未填"].map(g=>[g,gd[g]?gd[g].size:0]).filter(([g,v])=>g!=="未填"||v);
  const depts=[...E.DEPTS,"未填"].map(d=>({t:d,v:dl[d]?dl[d].size:0})).filter(d=>d.t!=="未填"||d.v),maxD=Math.max(1,...depts.map(d=>d.v));
  return `<div class="grid kpis">
-  <div class="card kpi xmas"><span>來過聖誕活動的生命</span><b>${tg.xmas}</b><small>共 ${xlogs} 人次・同一位去幾次都算一位${tg.newyear?`<br>🎉 來過元旦出遊 ${tg.newyear} 位`:""}</small></div>
+  <div class="card kpi xmas"><span>來過聖誕活動的生命</span><b>${tg.xmas}</b><small>共 ${xlogs} 人次・同一位去幾次都算一位${tg.newyear?`<br>🎉 來過元旦活動 ${tg.newyear} 位`:""}</small></div>
   <div class="card kpi"><span>參加者</span><b>${P.length}</b><small>SS ${ss}・ST ${st}</small></div>
   <div class="card kpi"><span>邀請到的生命</span><b>${tg.lives}</b><small>全名、部門相同，年齡差 1 歲內只算一位</small></div>
   <div class="card kpi"><span>回報筆數</span><b>${SC.length}</b><small>不含已刪除</small></div>
@@ -340,7 +340,7 @@ function lifeFiltered(){
  if(LQ.q){const q=E.norm(LQ.q);V=V.filter(v=>E.norm(v.name+v.desc+v.ssNames.join("")+v.teachers.join("")+v.pastors.join("")+v.owners.map(u=>u.name).join("")).includes(q))}
  return V.sort(LQ.sort==="recent"?(a,b)=>b.last.localeCompare(a.last)||b.logs-a.logs:LQ.sort==="church"?(a,b)=>E.CHURCH_LIST.indexOf(a.churches[0])-E.CHURCH_LIST.indexOf(b.churches[0])||a.name.localeCompare(b.name,"zh-Hant"):(a,b)=>a.name.localeCompare(b.name,"zh-Hant"));
 }
-const lifeSteps=v=>[v.link&&"🤝 連結",v.meet&&"👋 見面",v.intro&&"📜 前言",v.lessons&&`📘 聽課 ${v.lessons} 次`,v.xmas&&"🎄 聖誕活動",v.newyear&&"🎉 元旦出遊",v.events&&`🔔 活動 ${v.events} 次`,v.pastor&&"🙌 教役者",v.worship&&"⛪ 第一次禮拜"].filter(Boolean);
+const lifeSteps=v=>[v.link&&"🤝 連結",v.meet&&"👋 見面",v.intro&&"📜 前言",v.lessons&&`📘 聽課 ${v.lessons} 次`,v.xmas&&"🎄 聖誕活動",v.newyear&&"🎉 元旦活動",v.events&&`🔔 活動 ${v.events} 次`,v.pastor&&"🙌 教役者",v.worship&&"⛪ 第一次禮拜"].filter(Boolean);
 function livesTab(){
  const V=lifeFiltered(),all=lifeRows().length;
  return `<div class="filters"><input id="lq" placeholder="搜尋生命、登記的人、教師或教役者" value="${esc(LQ.q)}"><select id="lc"><option value="">全部教會</option>${E.CHURCH_LIST.map(c=>`<option ${LQ.church===c?"selected":""}>${c}</option>`).join("")}</select>
@@ -413,11 +413,11 @@ function srcGroups(){
  for(const l of E.liveLives(ST)){const u=U[l.owner];if(!u||!has.has(l.id))continue;const g=(m[idk(l)]||={ss:[],st:[]});if(u.role==="SS")g.ss.push(l);else if(l.src==="外部")g.st.push(l)}
  return Object.entries(m).filter(([k,g])=>g.ss.length&&g.st.length).map(([k,g])=>["src|"+k,[...g.ss,...g.st],g]).filter(([k,ls])=>R[k]?.note!==dupIds(ls));
 }
-/* SS 和 ST 報了同一件事：同一天的聽課、第一次參加禮拜，只能歸一個人 */
+/* SS 和 ST 報了同一件事：同一天的聽課、同一天同一種活動、第一次參加禮拜，只能歸一個人 */
 function crossMarks(ls){
  const U=E.byId(ST.users),G={},mark={};
  for(const l of ls)for(const x of SC.filter(y=>y.life===l.id)){
-  const k=x.act==="lesson"?"lesson|"+x.date:x.act==="firstWorship"?"fw":"";if(k)(G[k]||=[]).push(x)}
+  const k=x.act==="lesson"?"lesson|"+x.date:x.act==="firstWorship"?"fw":x.act==="event"?"ev|"+x.date+"|"+(x.cat||""):"";if(k)(G[k]||=[]).push(x)}
  for(const g of Object.values(G))if(new Set(g.map(x=>U[x.user].role)).size>1)g.forEach(x=>mark[x.id]=g);
  return mark;
 }
@@ -463,11 +463,11 @@ function follow(){
   return `<div class="card" style="margin-bottom:12px"><div class="filters" style="margin-bottom:8px"><b style="font-size:16px">${esc(ls[0].name)}・${esc(lifeDesc(ls[0]))}</b>${roleTag(role)}<span class="count">${n?`<span style="color:var(--berry)">${n} 件事要確認是誰的</span>`:"沒有要確認的項目"}</span><button class="btn light small" data-resolve="${esc(k)}">是不同的人</button></div>
   ${conflicts(mk)}${okRecs(ls,mk,false)}
   ${o.length?`<div class="diff" style="border-top:1px solid var(--line);padding-top:8px">↳ 另一身分也登記了：${o.join("、")}（可以問他們是不是同一位）</div>`:""}</div>`}).join(""):`<div class="empty">🎉 目前沒有兩人同一天報了同一件事</div>`}
- <h2>SS 和 ST 報了同一件事</h2><div class="sub">「生命聽課」同一堂課、「第一次參加禮拜」只能歸一個人，SS 和 ST 一起看。卡片上面列的是兩邊都報了的，先問清楚是誰帶他去的，再把不該拿的那一邊「刪掉這筆」，另一邊的分數會自動補回。<br>如果其實是同名的不同人，按「是不同的人」。</div>
+ <h2>SS 和 ST 報了同一件事</h2><div class="sub">「生命聽課」同一堂課、同一天同一種活動、「第一次參加禮拜」只能歸一個人，SS 和 ST 一起看（活動分給當天帶他來的人）。卡片上面列的是兩邊都報了的，先問清楚是誰帶他去的，再把不該拿的那一邊「刪掉這筆」，另一邊的分數會自動補回。<br>如果其實是同名的不同人，按「是不同的人」。</div>
  ${X.length?X.map(([k,ls])=>{const mk=crossMarks(ls);
   return `<div class="card" style="margin-bottom:12px"><div class="filters" style="margin-bottom:8px"><b style="font-size:16px">${esc(ls[0].name)}・${esc(lifeDesc(ls[0]))}</b><span class="count"><span style="color:var(--berry)">${new Set(Object.values(mk)).size} 件事要確認是誰的</span></span><button class="btn light small" data-resolve="${esc(k)}">是不同的人</button></div>
   ${conflicts(mk)}${okRecs(ls,mk,true)}</div>`}).join(""):`<div class="empty">🎉 目前沒有 SS 和 ST 報了同一件事</div>`}
- <h2>來源不一致</h2><div class="sub">ST 登記成「自己連結」，但也有 SS 登記了同一位。可能是 ST 選錯了（應該是「SS 帶來」），也可能兩邊都對。請聯絡本人確認。如果其實是 SS 帶來的，紅色項目（路傳、活動分，只有自己連結的生命才算）就不該算，按「刪掉這筆」；兩邊都對就按「確認沒問題」。<br>系統只會在後登記的人登記時提醒他一次，所以要由主辦聯絡。</div>
+ <h2>來源不一致</h2><div class="sub">ST 登記成「自己連結」，但也有 SS 登記了同一位。可能是 ST 選錯了（應該是「SS 帶來」），也可能兩邊都對。請聯絡本人確認。如果其實是 SS 帶來的，紅色項目（路傳，只有自己連結的生命才算）就不該算，按「刪掉這筆」；兩邊都對就按「確認沒問題」。<br>系統只會在後登記的人登記時提醒他一次，所以要由主辦聯絡。</div>
  ${S.length?S.map(([k,ls,g])=>`<div class="card" style="margin-bottom:12px"><div class="filters" style="margin-bottom:8px"><b style="font-size:16px">${esc(ls[0].name)}・${esc(lifeDesc(ls[0]))}</b><span class="count"></span><button class="btn light small" data-resolve="${esc(k)}">確認沒問題</button></div>
   ${ls.map(l=>{const u=U[l.owner],rows=SC.filter(x=>x.life===l.id);return `<div class="fRow"><div>${roleTag(u.role)} <a href="#" data-person="${u.id}">${esc(u.name)}</a><div class="diff">${esc(u.church)}・${u.role==="ST"?"自己連結":"SS 帶來"}・${rows.reduce((s,x)=>s+x.p,0)} 分</div></div><div>${rows.map(x=>chip(u,x,u.role==="ST"&&E.actOf("ST",x.act)?.only==="外部"&&x.p>0?"only":"")).join("")}</div></div>`}).join("")}</div>`).join(""):`<div class="empty">🎉 目前沒有來源不一致</div>`}`;
 }
@@ -600,7 +600,7 @@ document.addEventListener("click",async e=>{
  else if(b.id==="csvPeople"){const P=people().sort((a,b)=>E.CHURCH_LIST.indexOf(a.church)-E.CHURCH_LIST.indexOf(b.church)||b.score-a.score);
   download(`參加者分數_${E.today()}.csv`,[["區","教會","身分","本名","性別","Email","生命數","回報數","主辦調整","總分","達成50分"],...P.map(p=>[E.regionOf(p.church),p.church,p.role,p.name,p.gender||"",p.email,p.lives,p.logs,p.adj,p.score,p.score>=E.GOAL?"是":""]),...(Q0=>{const q=Q;Q={church:"",role:"",q:"",sort:"score"};const g=ghosts();Q=q;return g})().map(a=>[E.regionOf(a.church),a.church,a.role,a.name,"","（尚未註冊）","","",a.points,a.points,a.points>=E.GOAL?"是":""])])}
  else if(b.id==="csvLives"){
-  download(`生命_${E.today()}.csv`,[["全名","性別","年齡","部門","怎麼認識的","來源","SS 姓名","聯絡方式種類","教會","登記的人","連結","教師姓名","見面","前言","聽課次數","聖誕活動","元旦出遊","活動次數","連結教役者","教役者姓名","第一次禮拜","最近回報","舊資料：學校"],...lifeFiltered().map(v=>[v.name,v.gender,v.ages.join("/"),v.dept,v.hows.join("、"),v.srcs.join("、"),v.ssNames.join("、"),v.contacts.join("、"),v.churches.join("、"),v.owners.map(u=>`${u.name}(${u.role})`).join("、"),v.link?"是":"",v.teachers.join("、"),v.meet?"是":"",v.intro?"是":"",v.lessons||"",v.xmas?"是":"",v.newyear?"是":"",v.events||"",v.pastor?"是":"",v.pastors.join("、"),v.worship?"是":"",v.last,[...new Set(v.lives.map(l=>l.school).filter(Boolean))].join("、")])])}
+  download(`生命_${E.today()}.csv`,[["全名","性別","年齡","部門","怎麼認識的","來源","SS 姓名","聯絡方式種類","教會","登記的人","連結","教師姓名","見面","前言","聽課次數","聖誕活動","元旦活動","活動次數","連結教役者","教役者姓名","第一次禮拜","最近回報","舊資料：學校"],...lifeFiltered().map(v=>[v.name,v.gender,v.ages.join("/"),v.dept,v.hows.join("、"),v.srcs.join("、"),v.ssNames.join("、"),v.contacts.join("、"),v.churches.join("、"),v.owners.map(u=>`${u.name}(${u.role})`).join("、"),v.link?"是":"",v.teachers.join("、"),v.meet?"是":"",v.intro?"是":"",v.lessons||"",v.xmas?"是":"",v.newyear?"是":"",v.events||"",v.pastor?"是":"",v.pastors.join("、"),v.worship?"是":"",v.last,[...new Set(v.lives.map(l=>l.school).filter(Boolean))].join("、")])])}
  else if(b.id==="csvAudit"){const strip=h=>{const t=document.createElement("div");t.innerHTML=h;return t.innerText.replace(/\s*\n\s*/g," ")};
   download(`異動紀錄_${E.today()}.csv`,[["時間","誰","動作","內容","原因"],...auditRows().map(a=>[new Date(a.at).toLocaleString("zh-TW"),a.actor,a.action,strip(AUDIT_DESC(a)),a.reason||""])])}
  else if(b.id==="csvLogs"){const U=E.byId(ST.users),L=E.byId(ST.lives);

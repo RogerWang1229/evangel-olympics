@@ -106,7 +106,7 @@ function authForm(){
 function intro(){
  $("#phone").scrollTop=0;
  $("#intro").style.display="";$("#intro").classList.remove("leave");
- $("#intro").innerHTML=`${stars(26)}<div class="kicker">2026 聖誕・傳道</div><h1>SS 傳道<br>奧林匹克</h1><div class="date">2026.11.15 — 2027.1.1</div>
+ $("#intro").innerHTML=`${stars(26)}<div class="kicker">2026 聖誕・傳道</div><h1>SS 傳道<br>奧林匹克</h1><div class="date">2026.11.15 — 2027.1.5</div>
  <div class="art"><svg viewBox="0 0 372 220" width="100%" height="220" aria-hidden="true"><defs><linearGradient id="gnd" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#dfe9fb"/><stop offset="1" stop-color="#dfe9fb" stop-opacity="0"/></linearGradient></defs><path d="M0 170 Q120 140 240 160 T372 150 V220 H0Z" fill="url(#gnd)"/>${church(230,62,1)}
  <g transform="translate(40 150)"><g class="far">${pair("",.9)}</g></g><g transform="translate(10 166)"><g class="far b">${pair("",.8)}</g></g></svg></div>
  <div class="seg" style="margin-top:6px"><button data-mode="new" class="${mode==="new"?"on":""}">第一次來，註冊</button><button data-mode="login" class="${mode==="login"?"on":""}">我已經註冊</button></div>
@@ -174,11 +174,11 @@ function stepAct(dir){
  /* 登記時自動記的見面／路傳被刪掉了，才放回選單讓他補報 */
  const auto=isNew?"":E.autoFor(S(),ME,l),miss=auto&&E.isNew(l)&&!logs.some(x=>x.act===auto)?[E.actOf(ME.role,auto)]:[];
  /* 一起照顧：另一位同身分的人已經報過的「只算一次」項目，不再出現 */
- const list=[...miss,...E.actsFor(ME.role,l)].filter(a=>!E.takenBy(S(),ME,l,a.k)&&!(a.k==="event"&&ssOnlyBonus(l)&&Object.keys(E.BONUS).every(c=>E.bonusTaken(S(),ME,l,c)))).map(a=>{
+ const list=[...miss,...E.actsFor(ME.role,l)].filter(a=>!E.takenBy(S(),ME,l,a.k)).map(a=>{
   const done=a.once&&logs.some(x=>x.act===a.k);
   let tag;
   if(done)tag="已回報過";
-  else if(a.k==="event"){const x=E.bonusTaken(S(),ME,l,"xmas")?0:pv({act:"event",cat:"xmas"}).gain,y=E.bonusTaken(S(),ME,l,"newyear")?0:pv({act:"event",cat:"newyear"}).gain,g=ssOnlyBonus(l)?0:pv({act:"event",cat:"other"}).gain,b=[x>g?`聖誕 +${x}`:"",y>g?`元旦 +${y}`:""].filter(Boolean);tag=ssOnlyBonus(l)?b.join("・")||"+0":["+"+g,...b].join("・")}
+  else if(a.k==="event"){const x=E.bonusTaken(S(),ME,l,"xmas")?0:pv({act:"event",cat:"xmas"}).gain,y=E.bonusTaken(S(),ME,l,"newyear")?0:pv({act:"event",cat:"newyear"}).gain,g=pv({act:"event",cat:"other"}).gain,b=[x>g?`聖誕 +${x}`:"",y>g?`元旦 +${y}`:""].filter(Boolean);tag=["+"+g,...b].join("・")}
   else tag="+"+pv({act:a.k}).gain;
   return `<button class="act" data-act="${a.k}" ${done||closed?"disabled":""}><span class="e">${a.e}</span>${a.t}<span class="p">${tag}</span></button>`}).join("");
  open(`${isNew?`<button class="back" data-back="new">← 上一步</button>`:""}<h4>${esc(l.name)}${ME.role==="ST"&&l.src==="SS帶來"?'<span class="tag" style="background:#3b5bab22;color:#3b5bab">SS 帶來</span>':""}</h4><div class="sub">${esc(lifeSub(l))}・${closed?"回報已截止":isNew?"和他一起做了什麼？選一件，小屋就會蓋好":"這次做了什麼？"}</div>
@@ -187,15 +187,15 @@ function stepAct(dir){
  ${[...all].reverse().map(x=>x.off?`<div class="rec off"><span><b>${E.dayLabel(x.date)}　${recName(x)}</b><br><small class="note">這筆經主辦確認後不列入計分，${ME.role==="ST"?"有問題可以問主辦":"有問題可以問教會的 ST"}</small></span><span class="n">+0</span></div>`:`<div class="rec" id="rec-${x.id}"><span>${E.dayLabel(x.date)}　${recName(x)}${x.p===0&&x.note?`<br><small class="note">${esc(x.note)}</small>`:""}</span><b class="n">+${x.p}</b>${closed?"":`<button class="del" data-del="${x.id}" aria-label="刪除 ${E.dayLabel(x.date)} ${esc(recName(x).replace(/<[^>]*>/g,""))}">刪除</button>`}</div>`).join("")}</div>`:""}
  ${closed||isNew?"":`<button class="rmHouse" data-rm>拆掉這棟小屋（刪除這位生命）</button>`}`,dir);
 }
-const ssOnlyBonus=l=>ME.role==="ST"&&l.src==="SS帶來";
 function stepCat(dir){
- /* 聖誕、元旦加碼是「一次」：同身分有人報過，卡片就不出現；之後的聖誕活動放在一般活動裡，照一般活動算 */
+ /* 聖誕、元旦加碼以生命為準只有一次：有人報過，卡片就不出現；之後的聖誕、元旦活動放在一般活動裡，照一般活動算 */
  const l=lifeOf(F.life),hasX=!E.bonusTaken(S(),ME,l,"xmas"),hasN=!E.bonusTaken(S(),ME,l,"newyear"),xg=pv({act:"event",cat:"xmas"}),ng=pv({act:"event",cat:"newyear"}),og=pv({act:"event",cat:"other"}).gain;
  open(`<button class="back" data-back="act">← 上一步</button><h4>哪一種活動？</h4><div class="sub">帶 ${esc(l.name)} 來的是…</div>
  ${hasX?`<button class="xmasCard" data-cat="xmas" aria-label="聖誕節活動，+${xg.gain} 分"><span style="font-size:34px">🎄</span><div><b>聖誕節活動</b><small>第一次參加，聖誕加碼！</small><small>任何教會的聖誕活動都算</small></div><span class="p">+${xg.gain}</span></button>`:""}
- ${hasN?`<button class="xmasCard ny" data-cat="newyear" aria-label="元旦出遊，+${ng.gain} 分"><span style="font-size:34px">🎉</span><div><b>元旦出遊</b><small>第一次參加，元旦加碼！</small><small>1/1 的元旦出遊</small></div><span class="p">+${ng.gain}</span></button>`:""}
- ${ssOnlyBonus(l)?`<div class="note" style="margin-top:10px">SS 帶來的生命，ST 只有第一次聖誕節活動和元旦出遊可以回報（各 +5）。其他活動由帶他來的 SS 回報。</div>`:`<div class="cats">${E.CATS.filter(c=>c[0]!=="newyear"&&(c[0]!=="xmas"||!hasX)).map(([k,e,t])=>`<button data-cat="${k}">${e} ${t}</button>`).join("")}</div>
- <div class="note" style="margin-top:10px">一般活動 ${og?"+"+og+" 分":"不計分：這位生命已經報過 3 次活動"+(hasX||hasN?"（第一次聖誕節活動、元旦出遊還是 +5）":"")}</div>`}`,dir);
+ ${hasN?`<button class="xmasCard ny" data-cat="newyear" aria-label="元旦活動，+${ng.gain} 分"><span style="font-size:34px">🎉</span><div><b>元旦活動</b><small>第一次參加，元旦加碼！</small><small>1/1 到 1/5 的元旦活動都算</small></div><span class="p">+${ng.gain}</span></button>`:""}
+ ${ME.role==="ST"&&l.src==="SS帶來"?`<div class="note" style="margin-top:10px">這天是你帶他來的才報。SS 帶他來的，由 SS 回報。</div>`:""}
+ <div class="cats">${E.CATS.filter(c=>(c[0]!=="xmas"||!hasX)&&(c[0]!=="newyear"||!hasN)).map(([k,e,t])=>`<button data-cat="${k}">${e} ${t}</button>`).join("")}</div>
+ <div class="note" style="margin-top:10px">一般活動 ${og?"+"+og+" 分":"不計分：這位生命已經報過 3 次活動"+(hasX||hasN?"（第一次聖誕節活動、元旦活動還是 +5）":"")}</div>`,dir);
 }
 function stepDate(dir){
  const l=lifeOf(F.life),a=E.actOf(ME.role,F.act),c=F.act==="event"?E.catOf(F.cat):null;
@@ -204,7 +204,7 @@ function stepDate(dir){
  if(!F.dmode)F.dmode=canSun?"sun":canToday?"today":"other";
  if(F.dmode==="today")F.date=T;else if(F.dmode==="yest")F.date=Y;else if(F.dmode==="sun")F.date=SUN;else if(!F.otherSet)F.date="";
  const who=E.PERSON[F.act];
- open(`<button class="back" data-back="${F.auto?"new":F.act==="event"?"cat":"act"}">← 上一步</button><h4>${F.auto?`${E.actOf(ME.role,F.act).t}是哪一天？`:"哪一天？"}</h4><div class="sub">${canToday?"點一下就好":"活動已結束，補登 1/1 之前的事"}</div>
+ open(`<button class="back" data-back="${F.auto?"new":F.act==="event"?"cat":"act"}">← 上一步</button><h4>${F.auto?`${E.actOf(ME.role,F.act).t}是哪一天？`:"哪一天？"}</h4><div class="sub">${canToday?"點一下就好":"活動已結束，補登 1/5 之前的事"}</div>
  <div class="chips">${canToday?`<button data-date="today" class="${F.dmode==="today"?"on":""}">今天 ${E.dayLabel(T)}</button>`:""}${canYest?`<button data-date="yest" class="${F.dmode==="yest"?"on":""}">昨天 ${E.dayLabel(Y)}</button>`:""}${canSun?`<button data-date="sun" class="${F.dmode==="sun"?"on":""}">主日 ${E.dayLabel(SUN)}</button>`:""}<button data-date="other" class="${F.dmode==="other"?"on":""}">其他日期</button></div>
  ${F.dmode==="other"?`<label class="field"><span>選 ${E.dayLabel(E.START)} 到 ${E.dayLabel(E.lastDay())} 之間</span><input id="dt" type="date" min="${E.START}" max="${E.lastDay()}" value="${F.dmode==="other"&&F.date?F.date:""}"></label>`:""}
  ${who?`<label class="field"><span>${who}</span><input id="pn" placeholder="請填全名，不要用暱稱" value="${esc(F.person||"")}" maxlength="20"></label>`:""}
@@ -246,12 +246,12 @@ function stepAcct(){
  <p class="note" style="margin-top:14px">名字、教會或身分填錯了，請告訴主辦幫你改，分數不會不見。</p>`);
 }
 /* 怎麼算分：[圖示, 項目, 分數, 說明]。抽屜和電腦版右欄共用 */
-const HELP={SS:[["🤝","把生命連結給教師","20","每位生命一次，要填教師全名"],["📘","生命聽課","10 / 6","這位生命第一次聽課 10（不論是 SS 或 ST 帶的），之後每次 6；同一堂課只算一個人"],["🔔","帶生命來教會活動","2","每次都算（同一天同一種活動報一次）"],["🎄","第一次參加聖誕活動","5","選「帶生命來教會活動」→「聖誕節活動」。這位生命第一次去聖誕活動，這次拿 5 分（不是 2 分）。同一天也去了主日禮拜，兩筆都算"],["🎉","第一次參加元旦出遊","5","選「帶生命來教會活動」→「元旦出遊」，日期選 1/1。和聖誕各算各的，兩個都去就兩個都 +5"],["⛪","第一次參加禮拜","20","每位生命只算一個人（SS、ST 一起看）；那天的主日禮拜不用再報成活動"]],
- ST:[["📮","路傳，留下聯絡方式","2","登記時選「路傳」並選聯絡方式就自動記下，每位一次"],["👋","和 SS 帶來的生命見面","15","登記時選「SS 帶來的」就自動記下，每位一次"],["📜","前言","8","每位一次"],["📘","生命聽課","10 / 6","這位生命第一次聽課 10（不論是 SS 或 ST 帶的），之後每次 6；同一堂課只算一個人"],["🔔","帶生命來教會活動","4","自己連結的生命，每位算前 3 次，之後不計分。看回報先後，不是活動日期；幾位 ST 登記同一位生命時，合計只算 3 次"],["🎄","第一次參加聖誕活動","5","選「帶生命來教會活動」→「聖誕節活動」。這位生命第一次去聖誕活動，這次拿 5 分（不是 4 分），不佔也不受 3 次限制。SS 帶來的生命也可以報。同一天也去了主日禮拜，兩筆都算"],["🎉","第一次參加元旦出遊","5","選「帶生命來教會活動」→「元旦出遊」，日期選 1/1。和聖誕各算各的，一樣不佔 3 次限制，SS 帶來的生命也可以報"],["🙌","連結給教役者（牧者＆中央教役者）","2","每位一次，要填教役者全名"],["⛪","第一次參加禮拜","20","每位生命只算一個人（SS、ST 一起看）；那天的主日禮拜不用再報成活動"]]};
+const HELP={SS:[["🤝","把生命連結給教師","20","每位生命一次，要填教師全名"],["📘","生命聽課","10 / 6","這位生命第一次聽課 10（不論是 SS 或 ST 帶的），之後每次 6；同一堂課只算一個人"],["🔔","帶生命來教會活動","2","每次都算（同一天同一種活動報一次）"],["🎄","第一次參加聖誕活動","5","選「帶生命來教會活動」→「聖誕節活動」。這位生命第一次去聖誕活動，這次拿 5 分（不是 2 分）。每位生命只有一次，SS、ST 一起看；之後再去，照一般活動算。同一天也去了主日禮拜，兩筆都算"],["🎉","第一次參加元旦活動","5","選「帶生命來教會活動」→「元旦活動」，日期 1/1 到 1/5。和聖誕各算各的，兩個都去就兩個都 +5；每位生命只有一次"],["⛪","第一次參加禮拜","20","每位生命只算一個人（SS、ST 一起看）；那天的主日禮拜不用再報成活動"]],
+ ST:[["📮","路傳，留下聯絡方式","2","登記時選「路傳」並選聯絡方式就自動記下，每位一次"],["👋","和 SS 帶來的生命見面","15","登記時選「SS 帶來的」就自動記下，每位一次"],["📜","前言","8","每位一次"],["📘","生命聽課","10 / 6","這位生命第一次聽課 10（不論是 SS 或 ST 帶的），之後每次 6；同一堂課只算一個人"],["🔔","帶生命來教會活動","4","每位生命算 3 次，之後不計分。SS 帶來的生命，那天是你帶他來的才報"],["🎄","第一次參加聖誕活動","5","選「帶生命來教會活動」→「聖誕節活動」。這位生命第一次去聖誕活動，這次拿 5 分（不是 4 分），不佔也不受 3 次限制。每位生命只有一次，SS、ST 一起看；之後再去，照一般活動算。同一天也去了主日禮拜，兩筆都算"],["🎉","第一次參加元旦活動","5","選「帶生命來教會活動」→「元旦活動」，日期 1/1 到 1/5。和聖誕各算各的，一樣不佔 3 次限制；每位生命只有一次"],["🙌","連結給教役者（牧者＆中央教役者）","2","每位一次，要填教役者全名"],["⛪","第一次參加禮拜","20","每位生命只算一個人（SS、ST 一起看）；那天的主日禮拜不用再報成活動"]]};
 const helpTable=(role,notes=true)=>`<table class="help">${HELP[role].map(([e,t,p,s])=>`<tr><td>${e} ${t}${notes&&s?`<small>${s}</small>`:""}</td><td>${p}</td></tr>`).join("")}</table>`;
 function stepHelp(){
  const ss=helpTable("SS"),st=helpTable("ST");
- open(`<h4>怎麼算分</h4><div class="sub">累積 ${E.GOAL} 分達成目標・11/15 到 1/1 發生的事，1/15 前都能補登</div>
+ open(`<h4>怎麼算分</h4><div class="sub">累積 ${E.GOAL} 分達成目標・11/15 到 1/5 發生的事，1/15 前都能補登</div>
  ${ME.role==="SS"?`<h5>SS 學生</h5>${ss}<h5 style="color:#8a93a8">ST 教師（參考）</h5>${st}`:`<h5>ST 教師</h5>${st}<h5 style="color:#8a93a8">SS 學生（參考）</h5>${ss}`}
  <p class="note">「第一次」是看這位生命，不是看回報的人。填錯了就刪掉重報，分數會自動重算。</p>
  <button class="go soft" data-closesheet>知道了</button>`);
@@ -279,7 +279,7 @@ function scene(name,pts,note,after,cat){
  const xmas=cat==="xmas";
  $("#scene").className="screen"+(xmas?" xmas":"");
  $("#scene").innerHTML=`<button class="skip" data-skip>略過 ›</button>${stars(30)}
- <div class="msg"><h2>${esc(name)} ${xmas?"來過聖誕節了！":cat==="newyear"?"一起元旦出遊了！":"來教會了！"}</h2><div class="n">+${pts}</div><p>${note}</p></div>
+ <div class="msg"><h2>${esc(name)} ${xmas?"來過聖誕節了！":cat==="newyear"?"一起參加元旦活動了！":"來教會了！"}</h2><div class="n">+${pts}</div><p>${note}</p></div>
  <svg viewBox="30 170 342 270" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 300 Q120 270 250 288 T372 280 V440 H0Z" fill="#dfe9fb"/><path d="M0 340 Q160 316 372 332 V440 H0Z" fill="#f4f8ff"/>
  <path class="beam" d="M243 360 L270 360 L330 440 L180 440Z" fill="#ffe9a8" opacity=".5"/>
  ${xmas?tree(176,330):""}${church(212,250,1.05)}
@@ -417,7 +417,7 @@ document.addEventListener("click",async e=>{
   const isChurch=(f.act==="event"||f.act==="firstWorship")&&first;
   const finish=()=>{home(isNew?l.id:null,x);if(isNew)$("#home").scrollTop=0;count(from,myScore());maybeGoal(from);const [hx,hy]=houseXY(l.id);setTimeout(()=>{burst(hx,hy);plus(hx-16,hy-40,"+"+r.gain);chime()},isNew?650:250);
    toast(isNew?`🏠 ${esc(l.name)} 的小屋蓋好了${r.gain?`　+${r.gain} 分`:""}`:r.gain?`✅ ${esc(l.name)}　+${r.gain} 分${/算滿/.test(r.note||"")?`<br><small>已算滿 3 次，之後再回報的活動不計分</small>`:""}`:`📝 已記下：${esc(l.name)}・${recName(f)}`)};
-  if(isChurch)setTimeout(()=>scene(l.name,r.gain,f.cat==="xmas"?"🎄 第一次參加聖誕活動":f.cat==="newyear"?"🎉 第一次參加元旦出遊":f.act==="firstWorship"?"第一次參加禮拜":"一起走進教會的路，又近了一步",finish,f.cat),300);
+  if(isChurch)setTimeout(()=>scene(l.name,r.gain,f.cat==="xmas"&&r.gain===5?"🎄 第一次參加聖誕活動":f.cat==="newyear"&&r.gain===5?"🎉 第一次參加元旦活動":f.act==="firstWorship"?"第一次參加禮拜":"一起走進教會的路，又近了一步",finish,f.cat),300);
   else setTimeout(finish,250);
  }
  else if(d.del!==undefined){
