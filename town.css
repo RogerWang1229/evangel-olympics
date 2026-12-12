@@ -128,6 +128,7 @@ button{cursor:pointer;background:none;border:0}
 .xmasCard{display:flex;align-items:center;gap:12px;width:100%;padding:16px;border-radius:18px;background:linear-gradient(135deg,#c4112f,#7a1f3d);color:#fff;text-align:left;margin-bottom:10px;box-shadow:0 8px 20px #c4112f44;position:relative;overflow:hidden}
 .xmasCard b{font-family:var(--title);font-size:21px;display:block}
 .xmasCard small{opacity:.85}
+.xmasCard.ny{background:linear-gradient(135deg,#2a6fd6,#163463);box-shadow:0 8px 20px #2a6fd644}
 .xmasCard .p{margin-left:auto;font-family:var(--num);font-size:22px;color:var(--gold)}
 .xmasCard:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff40 50%,transparent 70%);transform:translateX(-100%);animation:shine 2.6s infinite}
 @keyframes shine{60%,100%{transform:translateX(100%)}}

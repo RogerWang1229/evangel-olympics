@@ -1,7 +1,7 @@
 /* 傳道奧林匹克・計分規則（純函式，不碰儲存）
    名詞見 CONTEXT.md。參加者端、後台、測試共用這一份。 */
 (function (g) {
-  const START = "2026-11-15", END = "2026-12-31", ENTRY_END = "2027-01-15", GOAL = 50;
+  const START = "2026-11-15", END = "2027-01-01", ENTRY_END = "2027-01-15", GOAL = 50;
   const CHURCHES = {
     北一區: ["主勝利", "基隆主盼望", "宜蘭主話語", "主愛", "信榮"],
     北二區: ["主希望光", "信主", "主大明"],
@@ -14,11 +14,14 @@
 
   /* 活動類別（聖誕另外放最上面） */
   const CATS = [
-    ["xmas", "🎄", "聖誕節活動"], ["worship", "⛪", "主日禮拜"], ["group", "🏠", "小組／團契"], ["bible", "📖", "查經班"],
+    ["xmas", "🎄", "聖誕節活動"], ["newyear", "🎉", "元旦出遊"], ["worship", "⛪", "主日禮拜"], ["group", "🏠", "小組／團契"], ["bible", "📖", "查經班"],
     ["praise", "🎵", "讚美敬拜"], ["prayer", "🙏", "禱告會"], ["sport", "⚽", "運動球類"], ["meal", "🍲", "聚餐愛筵"],
     ["outing", "🏕️", "出遊營會"], ["class", "🎨", "才藝／講座"], ["other", "✨", "其他聚會"],
   ];
   const catOf = (k) => CATS.find((c) => c[0] === k);
+  /* 加碼活動：生命第一次參加 +5，各自獨立（聖誕、元旦都去就兩個都算） */
+  const BONUS = { xmas: "聖誕活動", newyear: "元旦出遊" };
+  const GENDERS = ["男", "女"];
   /* 登記生命的選項 */
   const DEPTS = ["國高中部", "大學部", "青年部", "長年部"];
   const HOWS = ["路傳", "朋友", "同學", "同事", "家人", "其他"];
@@ -46,8 +49,8 @@
   /* 新版登記（有部門）的生命：見面、路傳在登記時就自動記了，之後不再出現 */
   const AUTO = ["meet", "street"];
   const isNew = (l) => !!(l && l.dept);
-  /* 這個項目適不適用這位生命。ST 對 SS 帶來的生命也可以報聖誕活動（主辦 12/12 決定），其他活動不行 */
-  const fits = (a, life, cat) => !a.only || a.only === life.src || (a.k === "event" && life.src === "SS帶來" && (cat === undefined || cat === "xmas"));
+  /* 這個項目適不適用這位生命。ST 對 SS 帶來的生命也可以報聖誕活動、元旦出遊（主辦決定），其他活動不行 */
+  const fits = (a, life, cat) => !a.only || a.only === life.src || (a.k === "event" && life.src === "SS帶來" && (cat === undefined || cat in BONUS));
   /* 這位生命可以回報哪些項目（life 可以是舊的 src 字串） */
   const actsFor = (role, life) => { const l = typeof life === "string" ? { src: life } : life || {};
     return ACTS[role].filter((a) => fits(a, l) && !(isNew(l) && AUTO.includes(a.k))); };
@@ -132,7 +135,7 @@
     for (const x of rows) {
       const u = U[x.user], life = L[x.life], a = actOf(u.role, x.act);
       /* 聽課、第一次參加禮拜：SS 和 ST 一起算（同一件事只能歸一個人）；聖誕加碼：各身分各自算 */
-      const S = (shared[u.role + "|" + same(life)] ||= { xmas: [] }), B = (both[same(life)] ||= { lessons: [], worship: false });
+      const S = (shared[u.role + "|" + same(life)] ||= { xmas: [], newyear: [] }), B = (both[same(life)] ||= { lessons: [], worship: false });
       const M = (mine[life.id] ||= { done: new Set(), events: 0 });
       let p = 0, note = "";
       if (!a) note = "這個身分沒有這個項目";
@@ -147,17 +150,17 @@
         p = first ? 10 : 6; note = first ? "第一次聽課" : "之後的聽課";
         B.lessons.push(x.date);
       } else if (x.act === "event") {
-        const firstXmas = x.cat === "xmas" && !S.xmas.length;
-        if (x.cat === "xmas") S.xmas.push(x.date);
-        if (firstXmas) { p = 5; note = "第一次參加聖誕活動，聖誕加碼"; }
+        const bonus = x.cat in BONUS && !S[x.cat].length;
+        if (x.cat in BONUS) S[x.cat].push(x.date);
+        if (bonus) { p = 5; note = x.cat === "xmas" ? "第一次參加聖誕活動，聖誕加碼" : "第一次參加元旦出遊，元旦加碼"; }
         else if (u.role === "SS") p = 2;
-        else if (life.src === "SS帶來") note = "SS 帶來的生命，ST 只有第一次聖誕活動算分";
+        else if (life.src === "SS帶來") note = "SS 帶來的生命，ST 只有第一次聖誕活動、第一次元旦出遊算分";
       }
       const row = { ...x, p, note };
       if (x.act === "event" && a && !(a.only && a.only !== life.src) && u.role === "ST") stEvents.push(row);
       out.push(row);
     }
-    /* ST 活動分：每位生命依「回報先後」算前 3 次，所有 ST 合計（防刷分）；首次聖誕另外算 5，不佔這 3 次 */
+    /* ST 活動分：每位生命依「回報先後」算前 3 次，所有 ST 合計（防刷分）；首次聖誕、首次元旦另外算 5，不佔這 3 次 */
     const n = {}, by = {};
     for (const r of stEvents.sort((a, b) => a.at - b.at)) {
       if (r.p === 5) continue;
@@ -181,6 +184,7 @@
   function checkLife(st, u, d) {
     const name = String(d.name || "").trim(), age = +d.age;
     if (!name) return { error: "請填這位生命的全名" };
+    if (!GENDERS.includes(d.gender)) return { error: "請選這位生命的性別" };
     if (!d.age && d.age !== 0 || !Number.isInteger(age) || age < 6 || age > 99) return { error: "請填年齡（6 到 99 的數字）" };
     if (!DEPTS.includes(d.dept)) return { error: "請選部門" };
     if (u.role === "ST" && !["外部", "SS帶來"].includes(d.src)) return { error: "請選是 SS 帶來的，還是自己接觸的" };
@@ -199,7 +203,7 @@
   /* 還沒存進去的新生命（登記時先拿來試算、檢查第一件事） */
   const draftLife = (u, d) => {
     const st = u.role === "ST" ? d.src : "SS帶來", out = st === "外部" || u.role === "SS";
-    return { id: "__new", owner: u.id, name: String(d.name || "").trim(), age: +d.age, dept: d.dept, src: st,
+    return { id: "__new", owner: u.id, name: String(d.name || "").trim(), gender: d.gender, age: +d.age, dept: d.dept, src: st,
       how: out ? d.how : "", ss_name: st === "SS帶來" && u.role === "ST" ? String(d.ssName || "").trim() : "",
       contact: u.role === "ST" && st === "外部" && d.how === "路傳" ? d.contact : "", at: Infinity };
   };
@@ -212,7 +216,7 @@
     if (!life) return "找不到這位生命";
     const a = actOf(u.role, d.act);
     if (!a) return "還沒選做了什麼";
-    if (!fits(a, life, d.act === "event" ? d.cat : undefined)) return d.act === "event" && life.src === "SS帶來" ? "SS 帶來的生命，ST 只能回報聖誕節活動" : "這個項目不適用這位生命";
+    if (!fits(a, life, d.act === "event" ? d.cat : undefined)) return d.act === "event" && life.src === "SS帶來" ? "SS 帶來的生命，ST 只能回報聖誕節活動、元旦出遊" : "這個項目不適用這位生命";
     if (d.act === "event" && !catOf(d.cat)) return "還沒選哪一種活動";
     /* 新版生命：見面、路傳在登記時自動記；之後只有被刪掉了才能補報 */
     if (isNew(life)) {
@@ -222,7 +226,8 @@
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date || "")) return "還沒選日期";
     if (d.date < START) return "只收 11/15 之後發生的事";
-    if (d.date > END) return "只收 12/31 之前發生的事";
+    if (d.date > END) return "只收 2027/1/1 之前（含）發生的事";
+    if (d.act === "event" && d.cat === "newyear" && d.date !== END) return "元旦出遊請選 1/1";
     if (d.date > today()) return "日期不能晚於今天";
     const mine = st.logs.filter((x) => !x.deleted && x.life === life.id);
     if (a.once && mine.some((x) => x.act === d.act)) return "這一項已經回報過了";
@@ -261,9 +266,9 @@
 
   /* 全體一起：邀請到的生命（不重複）與來過聖誕活動的生命 */
   function together(st) {
-    const L = byId(st.lives), key = sameLife(st), lives = new Set(liveLives(st).map(key)), xmas = new Set();
-    for (const x of st.logs) if (!x.deleted && x.cat === "xmas" && L[x.life] && !L[x.life].deleted) xmas.add(key(L[x.life]));
-    return { lives: lives.size, xmas: xmas.size };
+    const L = byId(st.lives), key = sameLife(st), lives = new Set(liveLives(st).map(key)), xmas = new Set(), newyear = new Set();
+    for (const x of st.logs) if (!x.deleted && x.cat in BONUS && L[x.life] && !L[x.life].deleted) (x.cat === "xmas" ? xmas : newyear).add(key(L[x.life]));
+    return { lives: lives.size, xmas: xmas.size, newyear: newyear.size };
   }
 
   const recLabel = (role, x) => {
@@ -274,7 +279,7 @@
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const api = { START, END, ENTRY_END, GOAL, CHURCHES, CHURCH_LIST, regionOf, CATS, catOf, DEPTS, HOWS, CONTACTS, PERSON, AUTO, isNew, fits, autoAct, idKeys, ACTS, actOf, actsFor, norm, lifeKey, personKey, okEmail, setClock, iso, today, addDays, dayLabel, lastDay, closed, byId, liveLives, visible, dupMap, score, adjustsOf, totalOf, checkLife, draftLife, checkLog, preview, together, recLabel, esc };
+  const api = { START, END, ENTRY_END, GOAL, CHURCHES, CHURCH_LIST, regionOf, CATS, catOf, BONUS, GENDERS, DEPTS, HOWS, CONTACTS, PERSON, AUTO, isNew, fits, autoAct, idKeys, ACTS, actOf, actsFor, norm, lifeKey, personKey, okEmail, setClock, iso, today, addDays, dayLabel, lastDay, closed, byId, liveLives, visible, dupMap, score, adjustsOf, totalOf, checkLife, draftLife, checkLog, preview, together, recLabel, esc };
   g.E = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

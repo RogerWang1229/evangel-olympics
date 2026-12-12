@@ -65,7 +65,8 @@
       if (!name) return ok({ error: "請填你的本名" });
       if (!E.CHURCH_LIST.includes(d.church)) return ok({ error: "請選你的教會" });
       if (!["SS", "ST"].includes(d.role)) return ok({ error: "請選你是 SS 還是 ST" });
-      const u = { id: uid(), email, name, church: d.church, role: d.role, at: Date.now() };
+      if (!E.GENDERS.includes(d.gender)) return ok({ error: "請選你的性別" });
+      const u = { id: uid(), email, name, church: d.church, role: d.role, gender: d.gender, at: Date.now() };
       s.users.push(u); audit(s, who(u), "註冊", "user", null, u); save(s);
       db.setMe(u.id);
       return ok({ user: clone(u) });

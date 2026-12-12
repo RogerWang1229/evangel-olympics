@@ -184,10 +184,10 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{white-space:nowrap;flex:none
 <div class="shade" id="shade"></div><div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="參加者詳細資料"></div>
 <div class="guide" id="guide" role="dialog" aria-modal="true" aria-label="後台使用教學"></div>
 <div class="dialog" id="dialog" role="dialog" aria-modal="true"></div><div class="toast" id="toast"></div><button class="stale" id="stale">🔄 有新資料，點這裡更新</button>
-<script src="core.js?v=41"></script>
-<script src="config.js?v=41"></script>
-<script src="store.js?v=41"></script>
-<script src="store-cloud.js?v=41"></script>
+<script src="core.js?v=42"></script>
+<script src="config.js?v=42"></script>
+<script src="store.js?v=42"></script>
+<script src="store-cloud.js?v=42"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST,SC,TAB="overview",OPEN=null,Q={church:"",role:"",q:"",sort:"score"};
@@ -215,7 +215,7 @@ function people(){
 /* 重複認領：同身分兩人以上登記同一位生命，且都有回報；主辦按過「確認沒問題」的就不再出現（除非又多了人） */
 const dupIds=v=>v.map(l=>l.id).sort().join(",");
 /* 生命的副標：新版是部門・年齡；測試期間登記的舊資料沒有就顯示學校或「未填」 */
-const lifeDesc=l=>l.dept?`${l.dept}・${l.age} 歲`:l.school?l.school:"部門、年齡未填";
+const lifeDesc=l=>l.dept?`${l.gender?l.gender+"・":""}${l.dept}・${l.age} 歲`:l.school?l.school:"部門、年齡未填";
 const lifeMore=l=>[l.src==="SS帶來"&&l.ss_name?`SS：${l.ss_name}`:"",l.how?`怎麼認識：${l.how}`:"",l.contact?`聯絡方式：${l.contact}`:""].filter(Boolean).join("・");
 const lkey=()=>E.idKeys(ST);
 function dupGroups(){
@@ -274,9 +274,11 @@ function overview(){
  const acts=r=>E.ACTS[r].map(a=>({t:a.e+" "+SHORT[a.k],r:O.filter(x=>x.act===a.k&&U[x.user].role===r)}));
  const A={SS:acts("SS"),ST:acts("ST")},maxA=Math.max(1,...[...A.SS,...A.ST].map(a=>a.r.length));
  const idk=lkey(),dl={};for(const l of E.liveLives(ST)){const u=U[l.owner];if(!u||OVC&&u.church!==OVC)continue;(dl[l.dept||"未填"]||=new Set()).add(idk(l))}
+ const gd={};for(const l of E.liveLives(ST)){const u=U[l.owner];if(!u||OVC&&u.church!==OVC)continue;(gd[l.gender||"未填"]||=new Set()).add(idk(l))}
+ const genders=[...E.GENDERS,"未填"].map(g=>[g,gd[g]?gd[g].size:0]).filter(([g,v])=>g!=="未填"||v);
  const depts=[...E.DEPTS,"未填"].map(d=>({t:d,v:dl[d]?dl[d].size:0})).filter(d=>d.t!=="未填"||d.v),maxD=Math.max(1,...depts.map(d=>d.v));
  return `<div class="grid kpis">
-  <div class="card kpi xmas"><span>來過聖誕活動的生命</span><b>${tg.xmas}</b><small>共 ${xlogs} 人次・同一位去幾次都算一位</small></div>
+  <div class="card kpi xmas"><span>來過聖誕活動的生命</span><b>${tg.xmas}</b><small>共 ${xlogs} 人次・同一位去幾次都算一位${tg.newyear?`<br>🎉 來過元旦出遊 ${tg.newyear} 位`:""}</small></div>
   <div class="card kpi"><span>參加者</span><b>${P.length}</b><small>SS ${ss}・ST ${st}</small></div>
   <div class="card kpi"><span>邀請到的生命</span><b>${tg.lives}</b><small>全名、部門相同，年齡差 1 歲內只算一位</small></div>
   <div class="card kpi"><span>回報筆數</span><b>${SC.length}</b><small>不含已刪除</small></div>
@@ -289,7 +291,7 @@ function overview(){
   ${[...C].sort((a,b)=>b.score-a.score||b.ss+b.st-a.ss-a.st).map((c,i)=>{const z=v=>v?v:`<span style="color:#c3c9d6">0</span>`;return `<tr class="click" tabindex="0" data-church="${esc(c.church)}" style="${c.ss+c.st?"":"opacity:.55"}"><td>${i<3&&c.score?["🥇","🥈","🥉"][i]+" ":""}${esc(c.church)}<span class="diff"> ${c.region}</span></td><td class="r">${z(c.ss)}</td><td class="r">${z(c.st)}</td><td class="r">${z(c.lives)}</td><td class="r" style="color:var(--berry)">${z(c.xmas)}</td><td class="r">${z(c.logs)}</td><td class="r"><b>${z(c.score)}</b></td><td class="r">${z(c.goal)}</td></tr>`}).join("")}
   </tbody></table></div></div>
   <div><h2>帶來的活動類別</h2><div class="sub">單位是人次：同一位生命去兩次就算 2 人次。顏色是教會（看下面的圖例），滑鼠移到色塊上看數字。</div>${legend(top)}<div class="card bars">${stackRows(cats.map(c=>({...c,hot:c.k==="xmas"})),top,"人次")}</div>
-  <h2>生命屬於哪個部門</h2><div class="sub">邀請到的生命各屬於哪個部門，由參加者登記時判斷填寫。單位是位，同一位生命只算一次；「未填」是改版前登記的。</div><div class="card bars">${depts.map(d=>`<div class="row s"><span class="t">${d.t}</span><div class="sbar">${d.v?`<i style="width:${d.v/maxD*85}%;background:var(--blue)" data-tip="${d.t}：${d.v} 位"></i>`:""}<span class="v">${d.v} 位</span></div></div>`).join("")}</div></div>
+  <h2>生命屬於哪個部門</h2><div class="sub">邀請到的生命各屬於哪個部門，由參加者登記時判斷填寫。單位是位，同一位生命只算一次；「未填」是改版前登記的。</div><div class="card bars">${depts.map(d=>`<div class="row s"><span class="t">${d.t}</span><div class="sbar">${d.v?`<i style="width:${d.v/maxD*85}%;background:var(--blue)" data-tip="${d.t}：${d.v} 位"></i>`:""}<span class="v">${d.v} 位</span></div></div>`).join("")}<div class="diff" style="margin-top:8px">性別：${genders.map(([g,v])=>`${g} ${v} 位`).join("・")}</div></div></div>
  </div>
  <h2>各項目回報數</h2><div class="sub">單位是筆：參加者每回報一次算一筆，不含已刪除。依流程順序排列，顏色是教會。</div>${legend(top)}
  <div class="grid two" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))"><div class="card bars"><h3 class="ch">SS 學生</h3>${stackRows(A.SS,top,"筆",maxA)}</div><div class="card bars"><h3 class="ch">ST 教師</h3>${stackRows(A.ST,top,"筆",maxA)}</div> </div>`;
@@ -320,10 +322,11 @@ function lifeRows(){
  for(const l of E.liveLives(ST)){const u=U[l.owner];if(!u)continue;const k=idk(l);(m[k]||={name:l.name,lives:[],owners:[]}).lives.push(l);m[k].owners.push(u)}
  return Object.values(m).map(g=>{
   const ids=new Set(g.lives.map(l=>l.id)),R=SC.filter(x=>ids.has(x.life)),has=k=>R.some(x=>x.act===k);
-  const lessons=new Set(R.filter(x=>x.act==="lesson").map(x=>x.date)).size,events=R.filter(x=>x.act==="event"),xmas=events.some(x=>x.cat==="xmas");
+  const lessons=new Set(R.filter(x=>x.act==="lesson").map(x=>x.date)).size,events=R.filter(x=>x.act==="event"),xmas=events.some(x=>x.cat==="xmas"),newyear=events.some(x=>x.cat==="newyear");
   const one=g.lives.find(l=>l.dept)||g.lives[0],ages=[...new Set(g.lives.map(l=>l.age).filter(a=>a!=null))].sort((a,b)=>a-b);
-  return {...g,dept:one.dept||"",ages,desc:one.dept?`${one.dept}・${ages.join("/")} 歲`:lifeDesc(one),hows:[...new Set(g.lives.map(l=>l.how).filter(Boolean))],ssNames:[...new Set(g.lives.map(l=>l.ss_name).filter(Boolean))],contacts:[...new Set(g.lives.map(l=>l.contact).filter(Boolean))],
-   teachers:[...new Set(R.filter(x=>x.act==="link"&&x.person).map(x=>x.person))],pastors:[...new Set(R.filter(x=>x.act==="pastor"&&x.person).map(x=>x.person))],churches:[...new Set(g.owners.map(u=>u.church))],srcs:[...new Set(g.lives.map(l=>l.src))],link:has("link"),meet:has("meet"),intro:has("intro"),pastor:has("pastor"),worship:has("firstWorship"),lessons,events:events.length,xmas,last:R.reduce((d,x)=>x.date>d?x.date:d,""),logs:R.length}});
+  const gender=[...new Set(g.lives.map(l=>l.gender).filter(Boolean))].join("/");
+  return {...g,dept:one.dept||"",ages,gender,desc:one.dept?`${gender?gender+"・":""}${one.dept}・${ages.join("/")} 歲`:lifeDesc(one),hows:[...new Set(g.lives.map(l=>l.how).filter(Boolean))],ssNames:[...new Set(g.lives.map(l=>l.ss_name).filter(Boolean))],contacts:[...new Set(g.lives.map(l=>l.contact).filter(Boolean))],
+   teachers:[...new Set(R.filter(x=>x.act==="link"&&x.person).map(x=>x.person))],pastors:[...new Set(R.filter(x=>x.act==="pastor"&&x.person).map(x=>x.person))],churches:[...new Set(g.owners.map(u=>u.church))],srcs:[...new Set(g.lives.map(l=>l.src))],link:has("link"),meet:has("meet"),intro:has("intro"),pastor:has("pastor"),worship:has("firstWorship"),lessons,events:events.length,xmas,newyear,last:R.reduce((d,x)=>x.date>d?x.date:d,""),logs:R.length}});
 }
 function lifeFiltered(){
  let V=lifeRows();
@@ -331,7 +334,7 @@ function lifeFiltered(){
  if(LQ.q){const q=E.norm(LQ.q);V=V.filter(v=>E.norm(v.name+v.desc+v.ssNames.join("")+v.teachers.join("")+v.pastors.join("")+v.owners.map(u=>u.name).join("")).includes(q))}
  return V.sort(LQ.sort==="recent"?(a,b)=>b.last.localeCompare(a.last)||b.logs-a.logs:LQ.sort==="church"?(a,b)=>E.CHURCH_LIST.indexOf(a.churches[0])-E.CHURCH_LIST.indexOf(b.churches[0])||a.name.localeCompare(b.name,"zh-Hant"):(a,b)=>a.name.localeCompare(b.name,"zh-Hant"));
 }
-const lifeSteps=v=>[v.link&&"🤝 連結",v.meet&&"👋 見面",v.intro&&"📜 前言",v.lessons&&`📘 聽課 ${v.lessons} 次`,v.xmas&&"🎄 聖誕活動",v.events&&`🔔 活動 ${v.events} 次`,v.pastor&&"🙌 教役者",v.worship&&"⛪ 第一次禮拜"].filter(Boolean);
+const lifeSteps=v=>[v.link&&"🤝 連結",v.meet&&"👋 見面",v.intro&&"📜 前言",v.lessons&&`📘 聽課 ${v.lessons} 次`,v.xmas&&"🎄 聖誕活動",v.newyear&&"🎉 元旦出遊",v.events&&`🔔 活動 ${v.events} 次`,v.pastor&&"🙌 教役者",v.worship&&"⛪ 第一次禮拜"].filter(Boolean);
 function livesTab(){
  const V=lifeFiltered(),all=lifeRows().length;
  return `<div class="filters"><input id="lq" placeholder="搜尋生命、登記的人、教師或教役者" value="${esc(LQ.q)}"><select id="lc"><option value="">全部教會</option>${E.CHURCH_LIST.map(c=>`<option ${LQ.church===c?"selected":""}>${c}</option>`).join("")}</select>
@@ -361,7 +364,7 @@ function peopleTab(){
  <select id="fs"><option value="score" ${Q.sort==="score"?"selected":""}>依分數</option><option value="church" ${Q.sort==="church"?"selected":""}>依教會</option><option value="name" ${Q.sort==="name"?"selected":""}>依本名</option></select>
  <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="fg" aria-label="只看達成 ${E.GOAL} 分" ${Q.goal?"checked":""}> 只看達成 ${E.GOAL} 分</label><span class="count">${P.length} 位${G.length?`＋${G.length} 位尚未註冊`:""}</span></div>
  ${P.length||G.length?`<div class="tbl"><table><thead><tr><th>本名</th><th>教會</th><th>身分</th><th>Email</th><th class="r">生命</th><th class="r">回報</th><th class="r">分數</th></tr></thead><tbody>
- ${P.map(p=>`<tr class="click" tabindex="0" data-person="${p.id}"><td>${esc(p.name)}${p.score>=E.GOAL?'<span class="tag goal">🎁 達成</span>':""}${p.dup?'<span class="tag dup">需確認</span>':""}</td><td>${esc(p.church)}</td><td>${roleTag(p.role)}</td><td>${esc(p.email)}</td><td class="r">${p.lives}</td><td class="r">${p.logs}</td><td class="r"><b>${p.score}</b>${p.open?`<div class="diff">含期初 ${p.open>0?"+":""}${p.open}</div>`:""}${p.adj-p.open?`<div class="diff">含調整 ${p.adj-p.open>0?"+":""}${p.adj-p.open}</div>`:""}</td></tr>`).join("")}
+ ${P.map(p=>`<tr class="click" tabindex="0" data-person="${p.id}"><td>${esc(p.name)}${p.score>=E.GOAL?'<span class="tag goal">🎁 達成</span>':""}${p.dup?'<span class="tag dup">需確認</span>':""}</td><td>${esc(p.church)}</td><td>${roleTag(p.role)}${p.gender?` <span class="diff">${p.gender}</span>`:""}</td><td>${esc(p.email)}</td><td class="r">${p.lives}</td><td class="r">${p.logs}</td><td class="r"><b>${p.score}</b>${p.open?`<div class="diff">含期初 ${p.open>0?"+":""}${p.open}</div>`:""}${p.adj-p.open?`<div class="diff">含調整 ${p.adj-p.open>0?"+":""}${p.adj-p.open}</div>`:""}</td></tr>`).join("")}
  ${G.map(a=>`<tr class="ghost"><td>${esc(a.name)}<span class="tag gray">尚未註冊</span></td><td>${esc(a.church)}</td><td>${roleTag(a.role)}</td><td>—</td><td class="r">—</td><td class="r">—</td><td class="r"><b>${a.points}</b><div class="diff">期初分數，註冊後自動對上</div></td></tr>`).join("")}
  </tbody></table></div>`:`<div class="empty">沒有符合的參加者</div>`}`;
 }
@@ -382,7 +385,7 @@ function person(id,keep){
  const off=trashItems().filter(v=>v.t==="log"&&v.u.id===id).length;
  const lives=ST.lives.filter(l=>l.owner===id).sort((a,b)=>a.at-b.at),adj=(ST.adjusts||[]).filter(a=>a.key===E.personKey(u)),dupKeys=new Set(dupLives().flat().filter(l=>l.owner===id).map(l=>l.id));
  $("#drawer").innerHTML=`<button class="x" data-close>✕</button><h3>${esc(u.name)} ${roleTag(u.role)}</h3>
- <div class="sub" style="margin:4px 0 10px">${esc(u.church)}・${esc(u.email)}${u.demo?"・示範資料":""}</div>
+ <div class="sub" style="margin:4px 0 10px">${esc(u.church)}${u.gender?"・"+u.gender:""}・${esc(u.email)}${u.demo?"・示範資料":""}</div>
  <div class="filters"><span style="font-size:22px" class="n"><b>${E.totalOf(ST,u,SC)}</b> 分</span><span class="count"></span>${hasRec(id)?`<span class="sub" style="font-size:12px">已有回報（或舊表單分數），資料不能修改；填錯請刪除帳號讓本人重新註冊</span>`:`<button class="btn light" data-edituser="${id}">修改資料</button>`}<button class="btn" data-adjust="${id}">＋ 加減分</button><button class="btn light" style="color:var(--berry)" data-rmuser="${id}">刪除帳號</button></div>
  ${E.totalOf(ST,u,SC)>=E.GOAL?`<div class="demo" style="background:#fff1c2">🎁 已達成 ${E.GOAL} 分</div>`:""}
  ${adj.length?`<h2 style="font-size:16px">主辦調整</h2><div class="tbl"><table><tbody>${adj.map(a=>`<tr class="${a.deleted?"deleted":""}"><td>${fmtTime(a.at)}</td><td>${esc(a.kind||"調整")}・${esc(a.reason)}${a.deleted?' <span class="tag gray">已撤回</span>':""}</td><td class="r">${a.points>0?"+":""}${a.points}</td><td>${a.deleted?"":`<button class="btn light small" data-rmadj="${a.id}">撤回</button>`}</td></tr>`).join("")}</tbody></table></div>`:""}
@@ -576,10 +579,10 @@ document.addEventListener("click",async e=>{
    return E.checkLog({...ST,logs:ST.logs.filter(y=>y.id!==x.id)},u,{life:x.life,act,cat,date:dt},{admin:true})});
   const sync=()=>{const a=$("#da").value;$("#dcw").style.display=a==="event"?"":"none";$("#dpw").style.display=E.PERSON[a]?"":"none";$("#dpl").textContent=E.PERSON[a]||""};sync();$("#da").onchange=sync}
  else if(d.edituser){const u=ST.users.find(y=>y.id===d.edituser);if(hasRec(u.id))return toast("已有回報，資料不能修改");
-  dialog("修改參加者",`<label class="f"><span>本名</span><input id="dn" value="${esc(u.name)}"></label><label class="f"><span>教會</span>${churchSel(u.church)}</label><label class="f"><span>身分</span><select id="dr"><option ${u.role==="SS"?"selected":""}>SS</option><option ${u.role==="ST"?"selected":""}>ST</option></select></label><label class="f"><span>Email</span><input id="de" value="${esc(u.email)}"></label>`,"儲存",async r=>{
-   const patch={name:$("#dn").value.trim(),church:$("#dc").value,role:$("#dr").value,email:$("#de").value.trim().toLowerCase()};
+  dialog("修改參加者",`<label class="f"><span>本名</span><input id="dn" value="${esc(u.name)}"></label><label class="f"><span>教會</span>${churchSel(u.church)}</label><label class="f"><span>身分</span><select id="dr"><option ${u.role==="SS"?"selected":""}>SS</option><option ${u.role==="ST"?"selected":""}>ST</option></select></label><label class="f"><span>性別</span><select id="dg"><option value="">未填</option>${E.GENDERS.map(g=>`<option ${u.gender===g?"selected":""}>${g}</option>`).join("")}</select></label><label class="f"><span>Email</span><input id="de" value="${esc(u.email)}"></label>`,"儲存",async r=>{
+   const patch={name:$("#dn").value.trim(),church:$("#dc").value,role:$("#dr").value,gender:$("#dg").value,email:$("#de").value.trim().toLowerCase()};
    if(!patch.name)return {error:"本名不能空白"};if(!E.okEmail(patch.email))return {error:"Email 格式不對"};
-   if(patch.name===u.name&&patch.church===u.church&&patch.role===u.role&&patch.email===u.email)return {error:"沒有改到任何東西"};
+   if(patch.name===u.name&&patch.church===u.church&&patch.role===u.role&&patch.gender===(u.gender||"")&&patch.email===u.email)return {error:"沒有改到任何東西"};
    const res=await db.adminEditUser(u.id,patch,r);if(!res.error)toast("已修改");return res},false)}
  else if(d.adjust){const u=ST.users.find(y=>y.id===d.adjust);
   dialog(`幫 ${esc(u.name)} 加減分`,`<label class="f"><span>分數（扣分請填負數，例如 -5）</span><input id="dp" type="number" step="1" inputmode="numeric"></label>`,"確定",async r=>{const nt=E.totalOf(ST,u,SC)+Number($("#dp").value);if(nt<0&&!NEGOK){NEGOK=true;return {error:`調整後總分會變成 ${nt} 分（負數）。確定的話再按一次「確定」`}}const res=await db.adminAdjust(u,$("#dp").value,r);if(!res.error)toast("已調整");return res},false,"例如：11/20 的聽課漏報，本人有照片",()=>{const v=$("#dp").value.trim(),n=Number(v);
@@ -587,13 +590,13 @@ document.addEventListener("click",async e=>{
  else if(d.rmadj){{const a=ST.adjusts.find(y=>y.id===d.rmadj);dialog("撤回這筆調整？",`<p>${esc(a.name)}（${esc(a.church)}・${a.role}）${a.points>0?"+":""}${a.points} 分・${esc(a.reason)}</p><p class="diff">撤回後這 ${Math.abs(a.points)} 分會${a.points>0?"扣回來":"加回去"}。本人頁面上的這筆也會拿掉。</p>`,"撤回",async r=>{const res=await db.adminRemoveAdjust(d.rmadj,r);if(!res.error)toast("已撤回");return res},true)}}
  else if(b.id==="ovcx"){OVC="";render()}
  else if(b.id==="csvPeople"){const P=people().sort((a,b)=>E.CHURCH_LIST.indexOf(a.church)-E.CHURCH_LIST.indexOf(b.church)||b.score-a.score);
-  download(`參加者分數_${E.today()}.csv`,[["區","教會","身分","本名","Email","生命數","回報數","主辦調整","總分","達成50分"],...P.map(p=>[E.regionOf(p.church),p.church,p.role,p.name,p.email,p.lives,p.logs,p.adj,p.score,p.score>=E.GOAL?"是":""]),...(Q0=>{const q=Q;Q={church:"",role:"",q:"",sort:"score"};const g=ghosts();Q=q;return g})().map(a=>[E.regionOf(a.church),a.church,a.role,a.name,"（尚未註冊）","","",a.points,a.points,a.points>=E.GOAL?"是":""])])}
+  download(`參加者分數_${E.today()}.csv`,[["區","教會","身分","本名","性別","Email","生命數","回報數","主辦調整","總分","達成50分"],...P.map(p=>[E.regionOf(p.church),p.church,p.role,p.name,p.gender||"",p.email,p.lives,p.logs,p.adj,p.score,p.score>=E.GOAL?"是":""]),...(Q0=>{const q=Q;Q={church:"",role:"",q:"",sort:"score"};const g=ghosts();Q=q;return g})().map(a=>[E.regionOf(a.church),a.church,a.role,a.name,"","（尚未註冊）","","",a.points,a.points,a.points>=E.GOAL?"是":""])])}
  else if(b.id==="csvLives"){
-  download(`生命_${E.today()}.csv`,[["全名","年齡","部門","怎麼認識的","來源","SS 姓名","聯絡方式種類","教會","登記的人","連結","教師姓名","見面","前言","聽課次數","聖誕活動","活動次數","連結教役者","教役者姓名","第一次禮拜","最近回報","舊資料：學校"],...lifeFiltered().map(v=>[v.name,v.ages.join("/"),v.dept,v.hows.join("、"),v.srcs.join("、"),v.ssNames.join("、"),v.contacts.join("、"),v.churches.join("、"),v.owners.map(u=>`${u.name}(${u.role})`).join("、"),v.link?"是":"",v.teachers.join("、"),v.meet?"是":"",v.intro?"是":"",v.lessons||"",v.xmas?"是":"",v.events||"",v.pastor?"是":"",v.pastors.join("、"),v.worship?"是":"",v.last,[...new Set(v.lives.map(l=>l.school).filter(Boolean))].join("、")])])}
+  download(`生命_${E.today()}.csv`,[["全名","性別","年齡","部門","怎麼認識的","來源","SS 姓名","聯絡方式種類","教會","登記的人","連結","教師姓名","見面","前言","聽課次數","聖誕活動","元旦出遊","活動次數","連結教役者","教役者姓名","第一次禮拜","最近回報","舊資料：學校"],...lifeFiltered().map(v=>[v.name,v.gender,v.ages.join("/"),v.dept,v.hows.join("、"),v.srcs.join("、"),v.ssNames.join("、"),v.contacts.join("、"),v.churches.join("、"),v.owners.map(u=>`${u.name}(${u.role})`).join("、"),v.link?"是":"",v.teachers.join("、"),v.meet?"是":"",v.intro?"是":"",v.lessons||"",v.xmas?"是":"",v.newyear?"是":"",v.events||"",v.pastor?"是":"",v.pastors.join("、"),v.worship?"是":"",v.last,[...new Set(v.lives.map(l=>l.school).filter(Boolean))].join("、")])])}
  else if(b.id==="csvAudit"){const strip=h=>{const t=document.createElement("div");t.innerHTML=h;return t.innerText.replace(/\s*\n\s*/g," ")};
   download(`異動紀錄_${E.today()}.csv`,[["時間","誰","動作","內容","原因"],...auditRows().map(a=>[new Date(a.at).toLocaleString("zh-TW"),a.actor,a.action,strip(AUDIT_DESC(a)),a.reason||""])])}
  else if(b.id==="csvLogs"){const U=E.byId(ST.users),L=E.byId(ST.lives);
-  download(`全部紀錄_${E.today()}.csv`,[["日期","教會","身分","本名","生命全名","年齡","部門","怎麼認識的","生命來源","SS 姓名","聯絡方式種類","項目","教師／教役者姓名","活動類別","分數","說明","回報時間","舊資料：學校"],...SC.map(x=>{const u=U[x.user],l=L[x.life],c=E.catOf(x.cat);return [x.date,u.church,u.role,u.name,l.name,l.age??"",l.dept||"",l.how||"",l.src,l.ss_name||"",l.contact||"",E.actOf(u.role,x.act)?.t||x.act,x.person||"",c?c[2]:"",x.p,x.note,new Date(x.at).toLocaleString("zh-TW"),l.school||""]})])}
+  download(`全部紀錄_${E.today()}.csv`,[["日期","教會","身分","本名","參加者性別","生命全名","生命性別","年齡","部門","怎麼認識的","生命來源","SS 姓名","聯絡方式種類","項目","教師／教役者姓名","活動類別","分數","說明","回報時間","舊資料：學校"],...SC.map(x=>{const u=U[x.user],l=L[x.life],c=E.catOf(x.cat);return [x.date,u.church,u.role,u.name,u.gender||"",l.name,l.gender||"",l.age??"",l.dept||"",l.how||"",l.src,l.ss_name||"",l.contact||"",E.actOf(u.role,x.act)?.t||x.act,x.person||"",c?c[2]:"",x.p,x.note,new Date(x.at).toLocaleString("zh-TW"),l.school||""]})])}
 });
 document.addEventListener("input",e=>{
  if(e.target.closest?.("#dialog")&&$("#derr"))$("#derr").textContent="";
