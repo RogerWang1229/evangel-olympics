@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="town.css?v=40">
+<link rel="stylesheet" href="town.css?v=41">
 </head>
 <body>
 <div class="phone" id="phone">
@@ -22,10 +22,10 @@
  <div class="toast" id="toast" role="status" aria-live="polite"></div>
  <div class="modal" id="modal" role="alertdialog" aria-modal="true"></div>
 </div>
-<script src="core.js?v=40"></script>
-<script src="config.js?v=40"></script>
-<script src="store.js?v=40"></script>
-<script src="store-cloud.js?v=40"></script>
+<script src="core.js?v=41"></script>
+<script src="config.js?v=41"></script>
+<script src="store.js?v=41"></script>
+<script src="store-cloud.js?v=41"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST=null,ME=null,SC=[];
@@ -65,11 +65,13 @@ const pair=(cls,k=1)=>`<g class="${cls}"><g transform="scale(${k})"><g>${member}
 
 /* 小鎮：最多畫 6 棟（最新的），其餘顯示「還有 N 棟」 */
 const MAXH=6;
-const shown=()=>mine().slice(-MAXH);
+/* 超過 6 棟：最左邊一格改成「+N 棟」，其餘放最新的 5 棟 */
+const shown=()=>{const m=mine();return m.length>MAXH?m.slice(-(MAXH-1)):m};
+const slots=()=>{const m=mine().length;return m>MAXH?{off:1,n:MAXH,hid:m-MAXH+1}:{off:0,n:Math.max(m,1),hid:0}};
 function town(riseId){
- const all=mine(),L=shown(),w=Math.min(64,232/Math.max(L.length,1));
+ const L=shown(),S=slots(),w=Math.min(64,232/S.n);
  const houses=L.map((l,i)=>{
-  const logs=logsOf(l.id),x=10+i*w,lit=Math.min(3,logs.length),xmas=logs.some(a=>a.cat==="xmas"),k=w/64;
+  const logs=logsOf(l.id),x=10+(i+S.off)*w,lit=Math.min(3,logs.length),xmas=logs.some(a=>a.cat==="xmas"),k=w/64;
   const flag=ME.role==="ST"&&l.src==="SS帶來"?`<path d="M52 46 V74" stroke="#fff" stroke-width="1.6"/><path d="M52 46 L64 50.5 L52 55Z" fill="#ffd35a"/>`:"";
   return `<g class="house ${l.id===riseId?"rise":""}" data-h="${l.id}" transform="translate(${x} 0)"><g transform="translate(0 ${140-80*k}) scale(${k})">
    ${lit?`<g class="smoke" transform="translate(40 2)"><circle r="5"/><circle r="5"/><circle r="5"/></g>`:""}
@@ -79,7 +81,7 @@ function town(riseId){
    <rect x="25" y="58" width="12" height="16" rx="2" fill="#1b1430"/>${flag}
    ${xmas?`<circle cx="31" cy="60" r="6" fill="none" stroke="#2f8f5b" stroke-width="3"/><circle cx="31" cy="55" r="1.6" fill="#e0445a"/><path class="roofstar" d="M31 0 l2.6 5.4 6 .8 -4.4 4 1.1 6 -5.3-3 -5.3 3 1.1-6 -4.4-4 6-.8Z" fill="#ffd35a"/>`:""}
    <text x="31" y="87" text-anchor="middle" font-size="12" fill="#163463" font-family="LXGW WenKai TC,serif">${esc(short(l.name))}</text></g></g>`}).join("");
- const more=all.length>L.length?`<text class="more" x="128" y="146" text-anchor="middle">還有 ${all.length-L.length} 棟小屋在下面的清單</text>`:"";
+ const k=w/64,more=S.hid?`<g class="more" transform="translate(10 ${140-80*k}) scale(${k})"><title>還有 ${S.hid} 棟小屋在下面的清單</title><rect x="4" y="30" width="54" height="44" rx="10" fill="#ffffff" opacity=".55"/><text x="31" y="60" text-anchor="middle" font-size="22" font-weight="700">+${S.hid}</text><text x="31" y="87" text-anchor="middle" font-size="12">棟在下面</text></g>`:"";
  return `<svg class="town" viewBox="0 0 372 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
   <path d="M0 110 Q90 86 190 102 T372 92 V150 H0Z" fill="#dfe9fb"/>
   <path d="M0 126 Q120 108 230 122 T372 116 V150 H0Z" fill="#f4f8ff"/>
@@ -261,7 +263,7 @@ function count(from,to){const el=$("#num");if(!el)return;const t0=performance.no
 let lastToast;
 function toast(html){const t=$("#toast");t.classList.toggle("top",$("#sheet").classList.contains("open"));t.innerHTML=html;t.classList.add("on");clearTimeout(lastToast);lastToast=setTimeout(()=>t.classList.remove("on"),3800)}
 function houseXY(id){
- const L=shown(),i=Math.max(0,L.findIndex(l=>l.id===id)),w=Math.min(64,232/Math.max(L.length,1)),sky=$("#home .sky").getBoundingClientRect(),ph=$("#phone").getBoundingClientRect(),k=sky.width/372;
+ const L=shown(),S=slots(),i=Math.max(0,L.findIndex(l=>l.id===id))+S.off,w=Math.min(64,232/S.n),sky=$("#home .sky").getBoundingClientRect(),ph=$("#phone").getBoundingClientRect(),k=sky.width/372;
  return [sky.left-ph.left+(10+i*w+w*.48)*k,sky.top-ph.top+sky.height-80*k];
 }
 

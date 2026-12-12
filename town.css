@@ -250,7 +250,7 @@ button{cursor:pointer;background:none;border:0}
 .menuBtn{display:block;width:100%;padding:15px 6px;border-bottom:1px solid #eceff6;text-align:left;font-size:16px}
 .menuBtn:hover{background:#f2f5fc}
 .empty{padding:16px;border-radius:18px;background:#ffffff0d;color:#cfe0ff;font-size:14px;line-height:1.7;margin-bottom:10px;text-align:center}
-.more{font-size:12px;fill:#163463}
+.more{font-size:12px;fill:#163463;font-family:"LXGW WenKai TC",serif}
 .go.soft{background:#3b5bab;box-shadow:0 5px 0 #23397a}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
