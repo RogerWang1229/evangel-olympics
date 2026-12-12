@@ -152,6 +152,16 @@ button{cursor:pointer;background:none;border:0}
 .sheet .field input{background:#f2f5fc;border-color:#e1e6f0;color:#14213d}
 .sheet .field input:focus{border-color:#3b5bab;background:#fff}
 .sheet .hint{color:#c4112f}
+.sheet .field select{background:#f2f5fc;border-color:#e1e6f0;color:#14213d;appearance:auto}
+.act.picked{background:#eaf0ff}
+.item{margin-top:10px;padding:12px 14px 14px;border-radius:16px;border:2px solid #e1e6f0;background:#fff}
+.item .ih{display:flex;align-items:center;gap:8px;font-size:16px}
+.item .ih small{margin-left:auto;font-size:12px;color:#6b7690}
+.item .x{margin-left:auto;width:36px;height:36px;border-radius:50%;color:#6b7690;font-size:15px}
+.item .x:hover{background:#f2f5fc}
+.item .field{margin-top:10px}
+.irs{margin-top:10px;font-size:14px;line-height:1.6}
+.irs .n{font-family:var(--num);font-size:18px;color:#2f8f5b}
 
 /* ---------- 帶生命來教會 ---------- */
 #scene{z-index:60;background:linear-gradient(#050d24,#13285a 70%,#29467d);opacity:0;pointer-events:none;transition:opacity .5s}

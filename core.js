@@ -249,7 +249,7 @@
     if (takenBy(st, u, life, d.act)) return "這一項另一位連結人已經回報過了（每位生命只算一次）";
     /* 新版生命：見面、路傳在登記時自動記；之後只有被刪掉了才能補報 */
     if (isNew(life)) {
-      const auto = autoFor(st, u, life), creating = o.creating || life.id === "__new";
+      const auto = autoFor(st, u, life), creating = o.creating !== undefined ? o.creating : life.id === "__new";
       if (creating && auto && d.act !== auto) return "這位生命登記時會自動記下第一件事";
       if (AUTO.includes(d.act) && d.act !== auto) return "這個項目不適用這位生命";
     }
@@ -271,6 +271,19 @@
   }
 
   /* 試算：這筆送出後，我的總分實際增加多少 */
+  /* 一次回報好幾項：依序檢查、試算，前面的項目當作已經送出（第二項看得到第一項） */
+  function previewMany(st, u, life, items, o = {}) {
+    let cur = st, total = 0;
+    const rows = items.map((d, i) => {
+      const dd = { ...d, life }, err = checkLog(cur, u, dd, { creating: !!o.creating && i === 0 });
+      if (err) return { err };
+      const p = preview(cur, u, dd);
+      total += p.gain;
+      cur = { ...cur, logs: [...cur.logs, { id: "__b" + i, user: u.id, life, act: d.act, cat: d.act === "event" ? d.cat || "" : "", date: d.date, person: d.person, at: 1e15 + i }] };
+      return p;
+    });
+    return { rows, total };
+  }
   function preview(st, u, d) {
     const x = { id: "__preview", user: u.id, life: d.life, act: d.act, cat: d.act === "event" ? d.cat || "" : "", date: d.date, at: Infinity };
     const next = { ...st, logs: [...st.logs, x] };
@@ -308,7 +321,7 @@
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const api = { START, END, ENTRY_END, GOAL, CHURCHES, CHURCH_LIST, regionOf, CATS, catOf, BONUS, takenBy, autoFor, bonusTaken, GENDERS, DEPTS, HOWS, CONTACTS, PERSON, AUTO, isNew, fits, autoAct, idKeys, ACTS, actOf, actsFor, norm, lifeKey, personKey, okEmail, setClock, iso, today, addDays, dayLabel, lastDay, closed, byId, liveLives, visible, dupMap, score, adjustsOf, totalOf, checkLife, draftLife, checkLog, preview, together, recLabel, esc };
+  const api = { previewMany, START, END, ENTRY_END, GOAL, CHURCHES, CHURCH_LIST, regionOf, CATS, catOf, BONUS, takenBy, autoFor, bonusTaken, GENDERS, DEPTS, HOWS, CONTACTS, PERSON, AUTO, isNew, fits, autoAct, idKeys, ACTS, actOf, actsFor, norm, lifeKey, personKey, okEmail, setClock, iso, today, addDays, dayLabel, lastDay, closed, byId, liveLives, visible, dupMap, score, adjustsOf, totalOf, checkLife, draftLife, checkLog, preview, together, recLabel, esc };
   g.E = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
