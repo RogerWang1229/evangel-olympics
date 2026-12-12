@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="town.css?v=48">
+<link rel="stylesheet" href="town.css?v=49">
 </head>
 <body>
 <div class="phone" id="phone">
@@ -22,10 +22,10 @@
  <div class="toast" id="toast" role="status" aria-live="polite"></div>
  <div class="modal" id="modal" role="alertdialog" aria-modal="true"></div>
 </div>
-<script src="core.js?v=48"></script>
-<script src="config.js?v=48"></script>
-<script src="store.js?v=48"></script>
-<script src="store-cloud.js?v=48"></script>
+<script src="core.js?v=49"></script>
+<script src="config.js?v=49"></script>
+<script src="store.js?v=49"></script>
+<script src="store-cloud.js?v=49"></script>
 <script>
 const $=s=>document.querySelector(s),esc=E.esc;
 let ST=null,ME=null,SC=[];
@@ -297,13 +297,15 @@ function scene(name,pts,note,after,cat){
  $("#scene").className="screen"+(xmas?" xmas":"");
  $("#scene").innerHTML=`<button class="skip" data-skip>略過 ›</button>${stars(30)}
  <div class="msg"><h2>${esc(name)} ${xmas?"來過聖誕節了！":cat==="newyear"?"一起參加元旦活動了！":"來教會了！"}</h2><div class="n">+${pts}</div><p>${note}</p></div>
- <svg viewBox="30 170 342 270" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 300 Q120 270 250 288 T372 280 V440 H0Z" fill="#dfe9fb"/><path d="M0 340 Q160 316 372 332 V440 H0Z" fill="#f4f8ff"/>
+ <svg viewBox="30 170 342 270" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M-700 300 H0 Q120 270 250 288 T372 280 H1100 V440 H-700Z" fill="#dfe9fb"/><path d="M-700 340 H0 Q160 316 372 332 H1100 V440 H-700Z" fill="#f4f8ff"/>
  <path class="beam" d="M243 360 L270 360 L330 440 L180 440Z" fill="#ffe9a8" opacity=".5"/>
  ${xmas?tree(176,330):""}${church(212,250,1.05)}
  <g transform="translate(40 318)"><g class="far" style="opacity:.55">${pair("",.65)}</g></g>
  <g transform="translate(20 326)"><g class="far b" style="opacity:.55">${pair("",.6)}</g></g>
  <g transform="translate(64 330)">${pair("pair",1.15)}</g></svg>
  <button class="cta done" data-skip>回到小鎮</button>`;
+ /* 視窗比圖還寬（寬又矮）：整張圖放進去，不裁掉上面；雪地往兩邊延伸補滿。手機直式照舊放大裁兩邊 */
+ {const sv=$("#scene svg"),b=sv.getBoundingClientRect();if(b.height&&b.width/b.height>342/270)sv.setAttribute("preserveAspectRatio","xMidYMax meet")}
  snow($("#scene"),30);sceneDone=after;pushBack();
  requestAnimationFrame(()=>$("#scene").classList.add("on"));setTimeout(()=>chime([1046,1318,1568,2093]),2500);
 }
